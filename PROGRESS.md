@@ -48,3 +48,22 @@ Product foundation and architecture.
 
 Prepare application dependencies and implement
 the AI Asset Inventory module.
+
+## Milestone 06: AI Asset Inventory API (complete)
+
+- [x] Asset registration, listing, filtering, update and summary endpoints
+- [x] Human approval workflow with named approver and notes
+- [x] Meridian Trust Bank seed data and 16 automated tests
+
+## Milestone 07: Ollama risk advisor (complete)
+
+- [x] Local Llama 3.2 risk observations and mitigations via Ollama
+- [x] Advice stored separately from human decisions; never changes risk level or approval
+- [x] Prompt-injection hardening, strict output validation, owner data excluded from prompts
+- [x] Independent assessment: human risk level withheld from the prompt (no anchoring)
+- [x] One retry on malformed output; rules-engine fallback if Ollama is down or output stays invalid
+- [x] Rejections logged by field and error type, never the model's text
+- [x] Prompt version recorded on every advisory (currently advisor-v4)
+- [x] 28 automated tests passing
+
+## Next: Milestone 08 - Executive dashboard (Streamlit)

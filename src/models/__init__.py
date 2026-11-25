@@ -5,9 +5,11 @@ from src.models.enums import (
     LifecycleStage,
     RiskLevel,
 )
+from src.models.risk_advisory import AIRiskAdvisory
 
 __all__ = [
     "AIAsset",
+    "AIRiskAdvisory",
     "ApprovalStatus",
     "DataSensitivity",
     "LifecycleStage",
