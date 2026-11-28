@@ -86,6 +86,6 @@ the AI Asset Inventory module.
 - [x] Streamlit dashboard reads live data from the API
 - [x] Summary cards and inventory table
 - [x] Friendly error when the API is unreachable
-- [ ] Approval queue
+- [x] Approval queue (decision form goes through the API rules; errors shown at top)
 - [ ] AI vs human risk comparison
 - [ ] Advisor panel
