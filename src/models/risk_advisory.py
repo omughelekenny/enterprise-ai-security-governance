@@ -1,9 +1,10 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, Enum, ForeignKey, String, Text
+from sqlalchemy import JSON, Enum, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.database.database import Base
+from src.database.types import UTCDateTime
 from src.models.ai_asset import utcnow
 from src.models.enums import RiskLevel
 
@@ -25,5 +26,5 @@ class AIRiskAdvisory(Base):
     suggested_risk_level: Mapped[RiskLevel] = mapped_column(Enum(RiskLevel))
     asset_risk_level_at_generation: Mapped[RiskLevel] = mapped_column(Enum(RiskLevel))
     generated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
+        UTCDateTime(), default=utcnow
     )
