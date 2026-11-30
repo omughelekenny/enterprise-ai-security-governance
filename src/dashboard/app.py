@@ -58,7 +58,7 @@ if summary is None or assets is None:
     st.error("Cannot reach the Aegis API. Start it in another terminal, then refresh this page.")
     st.stop()
 
-tab_overview, tab_queue = st.tabs(["Overview", "Approval queue"])
+tab_overview, tab_queue, tab_advisor = st.tabs(["Overview", "Approval queue", "AI advisor"])
 
 with tab_overview:
     risk = summary["by_risk_level"]
@@ -131,3 +131,124 @@ with tab_queue:
                     else:
                         st.session_state["flash_error"] = f"{asset['name']}: {message}"
                         st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# AI advisor tab
+# ---------------------------------------------------------------------------
+import re
+
+RISK_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+
+
+def plain(text):
+    """AI text is untrusted. Escape markdown so it can never become links or images."""
+    return re.sub(r"([\\`*_{}\[\]()<>#+!|~$-])", r"\\\1", str(text))
+
+
+def short_time(value):
+    return value[:16].replace("T", " ") + " UTC"
+
+
+def generate_advisory(asset_id):
+    """Ask the API to run the AI advisor. This can take a minute or two."""
+    try:
+        response = httpx.post(f"{API_URL}/assets/{asset_id}/advisories", timeout=600.0)
+    except httpx.HTTPError:
+        return False, "The advisor request timed out or the API is not reachable."
+    if response.status_code == 201:
+        return True, ""
+    return False, "The API could not create an advisory."
+
+
+def comparison_flag(human, ai):
+    if ai is None:
+        return "No advice yet"
+    if RISK_ORDER[ai] > RISK_ORDER[human]:
+        return "AI rates HIGHER - review"
+    if RISK_ORDER[ai] < RISK_ORDER[human]:
+        return "AI rates lower"
+    return "Agree"
+
+
+with tab_advisor:
+    st.subheader("AI risk advisor")
+    st.caption(
+        "Advice only. The AI never changes a rating or approves anything. "
+        "Risk decisions belong to named people."
+    )
+
+    if not assets:
+        st.info("No AI systems registered yet.")
+    else:
+        names = {a["id"]: f"{a['id']}. {a['name']}" for a in assets}
+        asset_id = st.selectbox(
+            "Choose an AI system", list(names), format_func=lambda i: names[i]
+        )
+        asset = next(a for a in assets if a["id"] == asset_id)
+
+        if st.button("Ask the AI advisor"):
+            with st.spinner("The local AI is reading the record. This can take 1 to 2 minutes..."):
+                ok, message = generate_advisory(asset_id)
+            if not ok:
+                st.error(message)
+
+        history = api_get(f"/assets/{asset_id}/advisories") or []
+        if not history:
+            st.info("No advice yet for this system. Press the button above.")
+        else:
+            latest = history[0]
+            col_a, col_b, col_c = st.columns(3)
+            col_a.metric("Human rating", asset["risk_level"].upper())
+            col_b.metric("AI suggestion", latest["suggested_risk_level"].upper())
+            col_c.metric(
+                "Source", "Local AI" if latest["source"] == "ollama" else "Rules engine"
+            )
+
+            flag = comparison_flag(asset["risk_level"], latest["suggested_risk_level"])
+            if flag.startswith("AI rates HIGHER"):
+                st.warning("The AI rates this system higher than the human rating. Worth a second look.")
+            elif flag == "AI rates lower":
+                st.info("The AI rates this system lower than the human rating.")
+            else:
+                st.success("The AI and the human rating agree.")
+
+            if latest["source"] != "ollama":
+                st.info(
+                    "The local AI was unavailable or gave unusable output, so the built-in "
+                    f"rules engine produced this advice (reason: {latest['fallback_reason']})."
+                )
+
+            st.markdown("**Summary**")
+            st.markdown(plain(latest["summary"]))
+            st.markdown("**Risk observations**")
+            for item in latest["risk_observations"]:
+                st.markdown("- " + plain(item))
+            st.markdown("**Suggested mitigations**")
+            for item in latest["recommended_mitigations"]:
+                st.markdown("- " + plain(item))
+            st.caption(
+                f"Generated {short_time(latest['generated_at'])} by {latest['generator']} "
+                f"(prompt {latest['prompt_version']}). {latest['notice']}"
+            )
+
+        st.subheader("AI vs human: all systems")
+        rows = []
+        for a in assets:
+            advice = api_get(f"/assets/{a['id']}/advisories") or []
+            newest = advice[0] if advice else None
+            ai_level = newest["suggested_risk_level"] if newest else None
+            rows.append(
+                {
+                    "System": a["name"],
+                    "Human rating": a["risk_level"],
+                    "AI suggestion": ai_level or "-",
+                    "Result": comparison_flag(a["risk_level"], ai_level),
+                    "Source": (
+                        "-" if not newest
+                        else "Local AI" if newest["source"] == "ollama" else "Rules engine"
+                    ),
+                    "Advised on": short_time(newest["generated_at"]) if newest else "-",
+                }
+            )
+        st.dataframe(pd.DataFrame(rows), hide_index=True)

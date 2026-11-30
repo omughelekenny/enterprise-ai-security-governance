@@ -87,5 +87,5 @@ the AI Asset Inventory module.
 - [x] Summary cards and inventory table
 - [x] Friendly error when the API is unreachable
 - [x] Approval queue (decision form goes through the API rules; errors shown at top)
-- [ ] AI vs human risk comparison
-- [ ] Advisor panel
+- [x] AI vs human risk comparison
+- [x] Advisor panel
