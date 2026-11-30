@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2:3b"
     ollama_timeout_seconds: float = 120.0
+    session_hours: int = 8
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
 
     model_config = SettingsConfigDict(
         env_file=".env", env_prefix="AEGIS_", extra="ignore"

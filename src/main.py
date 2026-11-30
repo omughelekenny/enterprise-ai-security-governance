@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from src.ai_engine import ollama_client
-from src.api import advisories, assets
+from src.api import advisories, assets, auth
 from src.core.config import settings
 from src.database.database import Base, engine
 import src.models  # noqa: F401  (registers tables)
@@ -23,6 +23,8 @@ app = FastAPI(
 )
 app.include_router(assets.router)
 app.include_router(advisories.router)
+app.include_router(auth.router)
+app.include_router(auth.users_router)
 
 
 @app.get("/health", tags=["System"])

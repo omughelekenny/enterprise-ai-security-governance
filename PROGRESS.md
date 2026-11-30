@@ -89,3 +89,16 @@ the AI Asset Inventory module.
 - [x] Approval queue (decision form goes through the API rules; errors shown at top)
 - [x] AI vs human risk comparison
 - [x] Advisor panel
+
+## Milestone 09a: Authentication (complete)
+
+- [x] Users table with roles: viewer, analyst, approver, admin
+- [x] Passwords stored as salted scrypt hashes, never in plain text
+- [x] Login returns a session token; only a hash of the token is stored
+- [x] Sessions expire after 8 hours and can be ended with logout
+- [x] Account locks for 15 minutes after 5 wrong passwords
+- [x] Same error for wrong password and unknown user
+- [x] Only admins can create users
+- [x] 44 automated tests passing
+
+## Next: Milestone 09b - protect every endpoint by role, take the approver from the login, add an audit log

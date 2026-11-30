@@ -28,3 +28,10 @@ class ApprovalStatus(str, enum.Enum):
     APPROVED = "approved"
     CONDITIONALLY_APPROVED = "conditionally_approved"
     REJECTED = "rejected"
+
+
+class UserRole(str, enum.Enum):
+    VIEWER = "viewer"
+    ANALYST = "analyst"
+    APPROVER = "approver"
+    ADMIN = "admin"
