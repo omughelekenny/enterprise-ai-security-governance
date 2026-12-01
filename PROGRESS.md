@@ -115,3 +115,15 @@ the AI Asset Inventory module.
 - [x] 75 automated tests passing
 
 ## Next: Milestone 09c - dashboard login screen (the dashboard cannot reach the API until then)
+
+## Milestone 09c: Dashboard login screen (complete)
+
+- [x] Sign-in screen; nothing is shown until the API accepts a login
+- [x] Only the session token is kept, never the password; expired sessions return to sign-in
+- [x] Sidebar shows who is signed in and their role, with Sign out that ends the session in the API
+- [x] Approval form has no name box; decisions are recorded under the logged-in approver
+- [x] Role-aware screens: only approvers see the decision form, only analysts and approvers can request AI advice
+- [x] Admin-only Audit log tab (read only, filter by action)
+- [x] Tested by hand as analyst, approver and admin; approval confirmed in the audit log
+
+## Next: Milestone 10 - AI Governance module (policies and responsibilities)
