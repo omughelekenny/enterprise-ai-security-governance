@@ -5,8 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from src.api.deps import APPROVE_ROLES, EDIT_ROLES, READ_ROLES, require_roles
+from src.core.audit import record_audit
 from src.database.database import get_db
-from src.models import AIAsset, ApprovalStatus, LifecycleStage, RiskLevel
+from src.models import (
+    AIAsset,
+    ApprovalStatus,
+    AuditAction,
+    LifecycleStage,
+    RiskLevel,
+    User,
+)
 from src.schemas.ai_asset import (
     AIAssetCreate,
     AIAssetRead,
@@ -39,11 +48,21 @@ def _name_taken(db: Session, name: str) -> bool:
 
 
 @router.post("", response_model=AIAssetRead, status_code=201)
-def register_asset(payload: AIAssetCreate, db: Session = Depends(get_db)):
+def register_asset(
+    payload: AIAssetCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*EDIT_ROLES)),
+):
     if _name_taken(db, payload.name):
         raise HTTPException(status_code=409, detail="An AI asset with this name exists")
     asset = AIAsset(**payload.model_dump())
     db.add(asset)
+    db.flush()
+    record_audit(
+        db, AuditAction.ASSET_REGISTERED, "success", actor=user,
+        target_type="ai_asset", target_id=asset.id,
+        detail=f"registered '{asset.name}'",
+    )
     db.commit()
     db.refresh(asset)
     return asset
@@ -56,6 +75,7 @@ def list_assets(
     approval_status: ApprovalStatus | None = None,
     lifecycle_stage: LifecycleStage | None = None,
     db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*READ_ROLES)),
 ):
     stmt = select(AIAsset).order_by(AIAsset.id)
     if department:
@@ -70,7 +90,10 @@ def list_assets(
 
 
 @router.get("/summary", response_model=AssetSummary)
-def inventory_summary(db: Session = Depends(get_db)):
+def inventory_summary(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*READ_ROLES)),
+):
     assets = list(db.scalars(select(AIAsset)))
     return AssetSummary(
         total=len(assets),
@@ -81,12 +104,21 @@ def inventory_summary(db: Session = Depends(get_db)):
 
 
 @router.get("/{asset_id}", response_model=AIAssetRead)
-def get_asset(asset_id: int, db: Session = Depends(get_db)):
+def get_asset(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*READ_ROLES)),
+):
     return _get_or_404(db, asset_id)
 
 
 @router.patch("/{asset_id}", response_model=AIAssetRead)
-def update_asset(asset_id: int, payload: AIAssetUpdate, db: Session = Depends(get_db)):
+def update_asset(
+    asset_id: int,
+    payload: AIAssetUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*EDIT_ROLES)),
+):
     asset = _get_or_404(db, asset_id)
     changes = {
         k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None
@@ -103,12 +135,21 @@ def update_asset(asset_id: int, payload: AIAssetUpdate, db: Session = Depends(ge
         setattr(asset, field, value)
 
     approved_states = (ApprovalStatus.APPROVED, ApprovalStatus.CONDITIONALLY_APPROVED)
-    if material_change and asset.approval_status in approved_states:
+    approval_reset = material_change and asset.approval_status in approved_states
+    if approval_reset:
         asset.approval_status = ApprovalStatus.PENDING_REVIEW
         asset.approved_by = None
         asset.approved_at = None
         asset.approval_notes = None
 
+    record_audit(
+        db, AuditAction.ASSET_UPDATED, "success", actor=user,
+        target_type="ai_asset", target_id=asset.id,
+        detail=(
+            f"changed fields: {', '.join(sorted(changes)) or 'none'}; "
+            f"approval reset: {approval_reset}"
+        ),
+    )
     db.commit()
     db.refresh(asset)
     return asset
@@ -116,13 +157,22 @@ def update_asset(asset_id: int, payload: AIAssetUpdate, db: Session = Depends(ge
 
 @router.post("/{asset_id}/approval", response_model=AIAssetRead)
 def record_approval_decision(
-    asset_id: int, decision: ApprovalDecision, db: Session = Depends(get_db)
+    asset_id: int,
+    decision: ApprovalDecision,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*APPROVE_ROLES)),
 ):
     asset = _get_or_404(db, asset_id)
     if (
         asset.risk_level == RiskLevel.CRITICAL
         and decision.decision == ApprovalStatus.APPROVED
     ):
+        record_audit(
+            db, AuditAction.APPROVAL_REFUSED, "denied", actor=user,
+            target_type="ai_asset", target_id=asset.id,
+            detail="full approval of a critical-risk asset was blocked",
+        )
+        db.commit()
         raise HTTPException(
             status_code=409,
             detail=(
@@ -131,9 +181,14 @@ def record_approval_decision(
             ),
         )
     asset.approval_status = decision.decision
-    asset.approved_by = decision.approved_by
+    asset.approved_by = user.full_name[:120]  # from the login, never from the request
     asset.approved_at = datetime.now(timezone.utc)
     asset.approval_notes = decision.notes
+    record_audit(
+        db, AuditAction.APPROVAL_RECORDED, "success", actor=user,
+        target_type="ai_asset", target_id=asset.id,
+        detail=f"decision={decision.decision.value}; risk_level={asset.risk_level.value}",
+    )
     db.commit()
     db.refresh(asset)
     return asset

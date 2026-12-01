@@ -20,20 +20,18 @@ def is_utc_label(text: str) -> bool:
     return text.endswith("Z") or text.endswith("+00:00")
 
 
-def test_created_at_is_labelled_utc(client):
-    body = client.post("/assets", json=PAYLOAD).json()
+def test_created_at_is_labelled_utc(client, as_role):
+    body = client.post("/assets", json=PAYLOAD, headers=as_role("analyst")).json()
     assert is_utc_label(body["created_at"])
     assert is_utc_label(body["updated_at"])
 
 
-def test_approved_at_is_labelled_utc(client):
-    asset = client.post("/assets", json=PAYLOAD).json()
-    decision = {
-        "decision": "approved",
-        "approved_by": "Funke Adeyemi",
-        "notes": "Checked the timestamp label.",
-    }
-    body = client.post(f"/assets/{asset['id']}/approval", json=decision).json()
+def test_approved_at_is_labelled_utc(client, as_role):
+    asset = client.post("/assets", json=PAYLOAD, headers=as_role("analyst")).json()
+    decision = {"decision": "approved", "notes": "Checked the timestamp label."}
+    body = client.post(
+        f"/assets/{asset['id']}/approval", json=decision, headers=as_role("approver")
+    ).json()
     assert is_utc_label(body["approved_at"])
 
 

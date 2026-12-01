@@ -68,7 +68,6 @@ class ApprovalDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     decision: ApprovalStatus
-    approved_by: str = Field(min_length=3, max_length=120)
     notes: str = Field(min_length=10)
 
     @field_validator("decision")

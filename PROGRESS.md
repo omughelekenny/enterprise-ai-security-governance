@@ -102,3 +102,16 @@ the AI Asset Inventory module.
 - [x] 44 automated tests passing
 
 ## Next: Milestone 09b - protect every endpoint by role, take the approver from the login, add an audit log
+
+## Milestone 09b: Role enforcement and audit log (complete)
+
+- [x] Every endpoint except /health requires a login
+- [x] Viewers read; analysts register and update; approvers record decisions; admins manage users and read the audit log
+- [x] Separation of duties: admin cannot approve
+- [x] Approver name comes from the login; approved_by removed from the approval request
+- [x] Append-only audit log: logins, failed logins, logouts, user creation, registrations, updates, approvals, refused approvals, access denied
+- [x] A mistyped password in the username box is never written to the log
+- [x] Admin-only read endpoint GET /audit-log (no edit or delete endpoint)
+- [x] 75 automated tests passing
+
+## Next: Milestone 09c - dashboard login screen (the dashboard cannot reach the API until then)

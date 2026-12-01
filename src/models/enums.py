@@ -35,3 +35,15 @@ class UserRole(str, enum.Enum):
     ANALYST = "analyst"
     APPROVER = "approver"
     ADMIN = "admin"
+
+
+class AuditAction(str, enum.Enum):
+    LOGIN_SUCCESS = "login_success"
+    LOGIN_FAILED = "login_failed"
+    LOGOUT = "logout"
+    USER_CREATED = "user_created"
+    ASSET_REGISTERED = "asset_registered"
+    ASSET_UPDATED = "asset_updated"
+    APPROVAL_RECORDED = "approval_recorded"
+    APPROVAL_REFUSED = "approval_refused"
+    ACCESS_DENIED = "access_denied"

@@ -1,8 +1,15 @@
+import pytest
+
 from src.ai_engine import ollama_client
 from src.ai_engine.ollama_client import OllamaError
 from src.ai_engine.risk_advisor import build_prompt
 from src.models import AIAsset, DataSensitivity, LifecycleStage, RiskLevel
 from src.risk_engine.rules import rules_based_assessment
+
+@pytest.fixture(autouse=True)
+def _logged_in_as_analyst(client, as_role):
+    client.headers.update(as_role("analyst"))
+
 
 GOOD_OUTPUT = {
     "summary": "Customer-facing assistant handling confidential data needs strong guardrails.",

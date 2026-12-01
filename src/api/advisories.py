@@ -3,8 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.ai_engine.risk_advisor import build_advisory
+from src.api.deps import ADVISE_ROLES, READ_ROLES, require_roles
 from src.database.database import get_db
-from src.models import AIAsset, AIRiskAdvisory
+from src.models import AIAsset, AIRiskAdvisory, User
 from src.schemas.advisory import AdvisoryRead
 
 router = APIRouter(
@@ -20,7 +21,11 @@ def _asset_or_404(db: Session, asset_id: int) -> AIAsset:
 
 
 @router.post("", response_model=AdvisoryRead, status_code=201)
-def generate_advisory(asset_id: int, db: Session = Depends(get_db)):
+def generate_advisory(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*ADVISE_ROLES)),
+):
     asset = _asset_or_404(db, asset_id)
     advisory = build_advisory(asset)
     db.add(advisory)
@@ -30,7 +35,11 @@ def generate_advisory(asset_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("", response_model=list[AdvisoryRead])
-def advisory_history(asset_id: int, db: Session = Depends(get_db)):
+def advisory_history(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*READ_ROLES)),
+):
     _asset_or_404(db, asset_id)
     stmt = (
         select(AIRiskAdvisory)
