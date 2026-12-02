@@ -140,7 +140,7 @@ if summary is None or assets is None:
     st.error("Cannot reach the Aegis API. Start it in another terminal, then refresh this page.")
     st.stop()
 
-tab_names = ["Overview", "Approval queue", "AI advisor"]
+tab_names = ["Overview", "Approval queue", "AI advisor", "Governance"]
 if role == "admin":
     tab_names.append("Audit log")
 tabs = st.tabs(tab_names)
@@ -331,7 +331,7 @@ with tab_advisor:
 # Audit log tab (admins only). Read only: the API has no edit or delete.
 # ---------------------------------------------------------------------------
 if role == "admin":
-    with tabs[3]:
+    with tabs[4]:
         st.subheader("Audit log")
         st.caption(
             "Append-only record of who did what. Nothing here can be edited or deleted."
@@ -339,7 +339,9 @@ if role == "admin":
         actions = [
             "All", "login_success", "login_failed", "logout", "user_created",
             "asset_registered", "asset_updated", "approval_recorded",
-            "approval_refused", "access_denied",
+            "approval_refused", "access_denied", "policy_created",
+            "policy_updated", "policy_activated", "policy_retired",
+            "responsibility_assigned", "responsibility_removed",
         ]
         choice = st.selectbox("Show", actions)
         params = {"limit": 200}
@@ -356,3 +358,230 @@ if role == "admin":
             columns = ["occurred_at", "action", "outcome", "actor_username",
                        "actor_role", "target_type", "target_id", "detail"]
             st.dataframe(frame[columns], hide_index=True)
+
+
+# ---------------------------------------------------------------------------
+# Governance tab: policies, responsibilities and gaps
+# ---------------------------------------------------------------------------
+CATEGORIES = [
+    "acceptable_use", "human_oversight", "data_protection",
+    "third_party_ai", "incident_response", "other",
+]
+RESPONSIBILITY_TYPES = ["accountable", "responsible", "consulted", "informed"]
+
+
+def label(value):
+    return str(value).replace("_", " ").capitalize()
+
+
+def api_send(method, path, body=None, timeout=15.0):
+    """Send a change to the API. Return (ok, message, data). The API makes the rules."""
+    try:
+        response = httpx.request(
+            method, f"{API_URL}{path}", json=body, headers=auth_headers(), timeout=timeout
+        )
+    except httpx.HTTPError:
+        return False, "Cannot reach the Aegis API, or it took too long to answer.", None
+    if response.status_code == 401:
+        sign_out_locally("Your session ended. Please sign in again.")
+    if response.status_code in (200, 201):
+        return True, "", response.json()
+    if response.status_code == 403:
+        return False, "Your role is not allowed to do this.", None
+    try:
+        detail = response.json().get("detail")
+    except ValueError:
+        detail = None
+    if isinstance(detail, str):
+        return False, detail, None
+    if isinstance(detail, list) and detail:
+        first = detail[0]
+        field = ".".join(str(x) for x in first.get("loc", [])[1:]) or "form"
+        return False, f"{field}: {first.get('msg', 'not accepted')}", None
+    return False, "The form was not accepted.", None
+
+
+with tabs[3]:
+    st.subheader("AI governance")
+    st.caption(
+        "Policies say what the rules are. Responsibilities say who answers for them. "
+        "A named human activates every policy."
+    )
+
+    policies = api_get("/policies")
+    gap_report = api_get("/governance/gaps")
+    people = api_get("/responsibilities")
+
+    if policies is None or gap_report is None or people is None:
+        st.error("Cannot load the governance data. Is the API running with the latest code?")
+    else:
+        asset_names = {a["id"]: a["name"] for a in assets}
+
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Active policies", gap_report["active_policies"])
+        c2.metric("Awaiting activation", sum(p["status"] == "draft" for p in policies))
+        c3.metric("No accountable person", len(gap_report["assets_without_accountable"]))
+        c4.metric("Reviews overdue", len(gap_report["policies_overdue_review"]))
+
+        no_gaps = True
+        if gap_report["assets_without_accountable"]:
+            no_gaps = False
+            st.warning(
+                "No accountable person for: "
+                + ", ".join(plain(i["name"]) for i in gap_report["assets_without_accountable"])
+            )
+        if gap_report["assets_without_active_policy"]:
+            no_gaps = False
+            st.warning(
+                "Not covered by any active policy: "
+                + ", ".join(plain(i["name"]) for i in gap_report["assets_without_active_policy"])
+            )
+        for item in gap_report["policies_overdue_review"]:
+            no_gaps = False
+            st.warning(f"Review overdue: {plain(item['title'])} (was due {item['review_due']})")
+        if no_gaps:
+            st.success("No governance gaps found.")
+
+        st.subheader("Who is accountable for each AI system")
+        rows = []
+        for a in assets:
+            mine = [r for r in people if r["asset_id"] == a["id"]]
+            accountable = next(
+                (
+                    f"{r['assignee_name']} ({r['assignee_title']})"
+                    for r in mine
+                    if r["responsibility_type"] == "accountable"
+                ),
+                "- nobody -",
+            )
+            others = ", ".join(
+                f"{r['responsibility_type']}: {r['assignee_name']}"
+                for r in mine
+                if r["responsibility_type"] != "accountable"
+            ) or "-"
+            rows.append({"System": a["name"], "Accountable": accountable, "Others": others})
+        st.dataframe(pd.DataFrame(rows), hide_index=True)
+
+        st.subheader("Policies")
+        if not policies:
+            st.info("No policies yet.")
+        for p in policies:
+            title = f"{p['title']}  |  {p['status'].upper()}  |  version {p['version']}"
+            with st.expander(title):
+                st.markdown(plain(p["body"]))
+                if p["applies_to_all"]:
+                    scope = "All AI systems"
+                else:
+                    scope = ", ".join(
+                        asset_names.get(i, f"#{i}") for i in p["asset_ids"]
+                    ) or "None chosen yet"
+                st.markdown(
+                    f"**Category:** {label(p['category'])}  \n"
+                    f"**Owner role:** {plain(p['owner_role'])}  \n"
+                    f"**Applies to:** {plain(scope)}  \n"
+                    f"**Review due:** {p['review_due'] or 'not set'}  \n"
+                    f"**Drafted by:** {plain(p['created_by'])}"
+                )
+                if p["decided_by"]:
+                    st.markdown(
+                        f"**Last decision by:** {plain(p['decided_by'])} on "
+                        f"{short_time(p['decided_at'])}  \n"
+                        f"**Reason:** {plain(p['decision_notes'])}"
+                    )
+                mine = [r for r in people if r["policy_id"] == p["id"]]
+                if mine:
+                    st.markdown("**Who answers for it**")
+                    for r in mine:
+                        st.markdown(
+                            f"- {label(r['responsibility_type'])}: "
+                            f"{plain(r['assignee_name'])} ({plain(r['assignee_title'])})"
+                        )
+
+                if can_approve and p["status"] in ("draft", "active"):
+                    action = "activate" if p["status"] == "draft" else "retire"
+                    with st.form(f"policy_{action}_{p['id']}"):
+                        notes = st.text_area(f"Reason to {action} this policy (required)")
+                        st.caption(
+                            f"This decision will be recorded under your login: {user['full_name']}."
+                        )
+                        go = st.form_submit_button(f"{action.capitalize()} policy")
+                    if go:
+                        ok, message, _ = api_send(
+                            "POST", f"/policies/{p['id']}/{action}", {"notes": notes.strip()}
+                        )
+                        if ok:
+                            done = "activated" if action == "activate" else "retired"
+                            st.session_state["flash"] = f"{p['title']}: {done}."
+                        else:
+                            st.session_state["flash_error"] = f"{p['title']}: {message}"
+                        st.rerun()
+
+        if role == "analyst":
+            st.subheader("Analyst tools")
+            with st.expander("Draft a new policy"):
+                with st.form("new_policy"):
+                    title = st.text_input("Title")
+                    category = st.selectbox("Category", CATEGORIES, format_func=label)
+                    body = st.text_area("Policy text")
+                    owner_role = st.text_input("Owner role (for example Head of Compliance)")
+                    applies_to_all = st.checkbox("Applies to all AI systems")
+                    covered = st.multiselect(
+                        "...or choose the systems it covers",
+                        list(asset_names),
+                        format_func=lambda i: asset_names[i],
+                    )
+                    review_due = st.date_input("Review due (optional)", value=None)
+                    saved = st.form_submit_button("Save as draft")
+                if saved:
+                    payload = {
+                        "title": title.strip(),
+                        "category": category,
+                        "body": body.strip(),
+                        "owner_role": owner_role.strip(),
+                        "applies_to_all": applies_to_all,
+                    }
+                    if review_due:
+                        payload["review_due"] = review_due.isoformat()
+                    ok, message, created = api_send("POST", "/policies", payload)
+                    if not ok:
+                        st.session_state["flash_error"] = message
+                    elif covered and not applies_to_all:
+                        ok, message, _ = api_send(
+                            "PUT", f"/policies/{created['id']}/assets", {"asset_ids": covered}
+                        )
+                        if ok:
+                            st.session_state["flash"] = f"Draft saved: {created['title']}."
+                        else:
+                            st.session_state["flash_error"] = (
+                                f"Draft saved, but linking the systems failed: {message}"
+                            )
+                    else:
+                        st.session_state["flash"] = f"Draft saved: {created['title']}."
+                    st.rerun()
+
+            with st.expander("Assign a responsibility"):
+                targets = {f"asset:{a['id']}": f"AI system: {a['name']}" for a in assets}
+                targets.update({f"policy:{p['id']}": f"Policy: {p['title']}" for p in policies})
+                with st.form("new_responsibility"):
+                    target = st.selectbox("For", list(targets), format_func=lambda k: targets[k])
+                    rtype = st.selectbox("Role", RESPONSIBILITY_TYPES, format_func=label)
+                    person = st.text_input("Person's name")
+                    job = st.text_input("Job title")
+                    note = st.text_input("What they answer for (optional)")
+                    assigned = st.form_submit_button("Assign")
+                if assigned:
+                    kind, _, number = target.partition(":")
+                    payload = {
+                        "responsibility_type": rtype,
+                        "assignee_name": person.strip(),
+                        "assignee_title": job.strip(),
+                    }
+                    if note.strip():
+                        payload["description"] = note.strip()
+                    payload["asset_id" if kind == "asset" else "policy_id"] = int(number)
+                    ok, message, _ = api_send("POST", "/responsibilities", payload)
+                    if ok:
+                        st.session_state["flash"] = f"Assigned {label(rtype)}: {person.strip()}."
+                    else:
+                        st.session_state["flash_error"] = message
+                    st.rerun()

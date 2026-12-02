@@ -127,3 +127,20 @@ the AI Asset Inventory module.
 - [x] Tested by hand as analyst, approver and admin; approval confirmed in the audit log
 
 ## Next: Milestone 10 - AI Governance module (policies and responsibilities)
+
+## Milestone 10: AI Governance module (complete)
+
+- [x] Policies with a draft, active and retired lifecycle; only an approver can activate or retire, with written notes
+- [x] Activator's name and time come from the login, never from the request
+- [x] A policy must apply to all AI systems or to named systems before it can be activated
+- [x] Editing an active policy's text, category or scope resets it to draft and raises the version
+- [x] RACI responsibilities on AI systems and policies; one accountable person per target
+- [x] Governance gaps report: no accountable person, no active policy, overdue reviews (plain rules, no AI)
+- [x] Every governance action is audited, including refused decisions
+- [x] Five fictional Meridian Trust Bank policies and starting responsibilities (seed data)
+- [x] Governance tab in the dashboard with role-aware controls
+- [x] 123 automated tests passing
+
+Known limits: seeded policies are loaded directly, so they have no audit rows; policy version history is not kept (only the audit log shows that a change happened); the dashboard has no automated tests; second approver for high-impact policies is future work.
+
+## Next: Milestone 11 - Compliance mapping (NIST AI RMF, ISO/IEC 42001, OWASP LLM Top 10, MITRE ATLAS)

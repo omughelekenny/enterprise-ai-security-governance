@@ -5,9 +5,13 @@ from src.models.enums import (
     AuditAction,
     DataSensitivity,
     LifecycleStage,
+    PolicyCategory,
+    PolicyStatus,
+    ResponsibilityType,
     RiskLevel,
     UserRole,
 )
+from src.models.governance import Policy, PolicyAsset, Responsibility
 from src.models.risk_advisory import AIRiskAdvisory
 from src.models.user import AuthSession, User
 
@@ -21,6 +25,12 @@ __all__ = [
     "AuthSession",
     "DataSensitivity",
     "LifecycleStage",
+    "Policy",
+    "PolicyAsset",
+    "PolicyCategory",
+    "PolicyStatus",
+    "Responsibility",
+    "ResponsibilityType",
     "RiskLevel",
     "User",
     "UserRole",
