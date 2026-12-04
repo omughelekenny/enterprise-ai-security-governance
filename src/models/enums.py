@@ -55,6 +55,8 @@ class AuditAction(str, enum.Enum):
     RESPONSIBILITY_REMOVED = "responsibility_removed"
     ASSESSMENT_RECORDED = "assessment_recorded"
     ASSESSMENT_SIGNED_OFF = "assessment_signed_off"
+    RISK_ASSESSMENT_CREATED = "risk_assessment_created"
+    RISK_ASSESSMENT_DECIDED = "risk_assessment_decided"
 
 
 class PolicyCategory(str, enum.Enum):
@@ -95,3 +97,11 @@ class AssessmentStatus(str, enum.Enum):
     PARTIALLY_MET = "partially_met"
     MET = "met"
     NOT_APPLICABLE = "not_applicable"
+
+
+class RiskAssessmentStatus(str, enum.Enum):
+    """Human review state for a proposed risk-level assessment."""
+
+    PENDING_REVIEW = "pending_review"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"

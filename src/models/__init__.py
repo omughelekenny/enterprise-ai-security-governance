@@ -15,11 +15,13 @@ from src.models.enums import (
     PolicyStatus,
     RequirementScope,
     ResponsibilityType,
+    RiskAssessmentStatus,
     RiskLevel,
     UserRole,
 )
 from src.models.governance import Policy, PolicyAsset, Responsibility
 from src.models.risk_advisory import AIRiskAdvisory
+from src.models.risk_assessment import RiskAssessment
 from src.models.user import AuthSession, User
 
 __all__ = [
@@ -43,6 +45,8 @@ __all__ = [
     "RequirementScope",
     "Responsibility",
     "ResponsibilityType",
+    "RiskAssessment",
+    "RiskAssessmentStatus",
     "RiskLevel",
     "User",
     "UserRole",

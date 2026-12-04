@@ -154,3 +154,22 @@ A self-assessment against recognised frameworks. It is not a certification or an
 Known limits: this is a self-assessment, not a certification; the wording of the requirements is ours and should be checked against the official documents; NIST is loaded at category level and ISO at Annex A objective level only; per-system requirements count once per AI system, so totals change as the inventory grows; the seed scripts load reference data directly, so they have no audit rows; only the current assessment is kept (the audit log shows that changes happened, not the old values); refreshing ATLAS needs internet access; the dashboard has no automated tests.
 
 ## Next: Milestone 12 - AI Risk Intelligence
+
+## Milestone 12: AI Risk Intelligence (complete)
+
+Plain-rules risk scoring that pulls together what AEGIS already knows about each AI system. Scores advise only; a named approver decides every rating change.
+
+- [x] Deterministic 0 to 100 risk score per AI system (engine risk-intel-v1): inherent risk (45), governance gaps (25), compliance posture (30)
+- [x] Every point is explained as a named factor, so nobody has to guess where a score came from
+- [x] Drift check compares the computed level against the human rating and the latest Ollama advice without changing the human rating
+- [x] Portfolio risk summary sorted highest score first, plus per-system factor breakdown
+- [x] Human-reviewed risk assessments: analysts submit a score snapshot and proposed rating with rationale; approvers accept or reject with notes
+- [x] Separation of duties: only analysts can submit proposals, only approvers can decide, and admin cannot decide
+- [x] Accepting a rating change on an already-approved system resets its approval back to pending review
+- [x] Every proposal, decision, and refused decision is written to the audit log (risk_assessment_created, risk_assessment_decided, approval_refused)
+- [x] Risk intelligence tab in the dashboard with portfolio ranking, factor breakdown, and role-aware proposal and review forms
+- [x] 175 automated tests passing
+
+Known limits: scoring weights are fixed in code for now rather than configurable per bank policy; score history is only saved when an analyst submits a formal assessment (not on a daily schedule); the dashboard has no automated tests.
+
+## Next: Milestone 13 - Security Assessment (OWASP LLM based)
