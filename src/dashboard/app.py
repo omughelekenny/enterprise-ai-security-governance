@@ -140,7 +140,7 @@ if summary is None or assets is None:
     st.error("Cannot reach the Aegis API. Start it in another terminal, then refresh this page.")
     st.stop()
 
-tab_names = ["Overview", "Approval queue", "AI advisor", "Governance", "Compliance"]
+tab_names = ["Overview", "Approval queue", "AI advisor", "Governance", "Compliance", "Risk intelligence"]
 if role == "admin":
     tab_names.append("Audit log")
 tabs = st.tabs(tab_names)
@@ -331,7 +331,7 @@ with tab_advisor:
 # Audit log tab (admins only). Read only: the API has no edit or delete.
 # ---------------------------------------------------------------------------
 if role == "admin":
-    with tabs[5]:
+    with tabs[-1]:
         st.subheader("Audit log")
         st.caption(
             "Append-only record of who did what. Nothing here can be edited or deleted."
@@ -343,6 +343,7 @@ if role == "admin":
             "policy_updated", "policy_activated", "policy_retired",
             "responsibility_assigned", "responsibility_removed",
             "assessment_recorded", "assessment_signed_off",
+            "risk_assessment_created", "risk_assessment_decided",
         ]
         choice = st.selectbox("Show", actions)
         params = {"limit": 200}
@@ -848,3 +849,231 @@ with tabs[4]:
                     else:
                         st.session_state["flash_error"] = f"{req['ref']}: {message}"
                     st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# Risk intelligence tab: plain rules 0-100 scoring and human-approved ratings
+# ---------------------------------------------------------------------------
+RISK_LEVELS = ["low", "medium", "high", "critical"]
+DRIFT_LABELS = {
+    "under_rated": "Under-rated - review",
+    "over_rated": "Over-rated",
+    "aligned": "Aligned",
+}
+RISK_DECISIONS = {
+    "Accept proposed rating": "accepted",
+    "Reject proposal": "rejected",
+}
+
+with tabs[5]:
+    st.subheader("AI risk intelligence")
+    st.caption(
+        "Plain-rules 0 to 100 scoring across inherent risk (45), governance gaps (25), "
+        "and compliance posture (30). The score advises; a named approver decides any rating change."
+    )
+
+    portfolio = api_get("/risk/portfolio")
+    risk_assessments = api_get("/risk/assessments")
+
+    if portfolio is None or risk_assessments is None:
+        st.error(
+            "Cannot load risk intelligence data. Restart the Aegis API with the latest code, "
+            "then refresh this page."
+        )
+    else:
+        profiles = portfolio["profiles"]
+        asset_name_map = {a["id"]: a["name"] for a in assets}
+
+        r1, r2, r3, r4 = st.columns(4)
+        r1.metric("Average risk score", f"{portfolio['average_score']}/100")
+        r2.metric("Highest score", f"{portfolio['highest_score']}/100")
+        r3.metric("Under-rated systems", portfolio["under_rated_count"])
+        r4.metric("Pending reviews", portfolio["pending_assessments"])
+
+        st.subheader("Portfolio risk ranking")
+        if not profiles:
+            st.info("No AI systems registered yet.")
+        else:
+            rank_rows = []
+            for p in profiles:
+                rank_rows.append(
+                    {
+                        "System": p["asset_name"],
+                        "Department": p["department"],
+                        "Score (/100)": p["total_score"],
+                        "Inherent (/45)": p["inherent_score"],
+                        "Governance (/25)": p["governance_score"],
+                        "Compliance (/30)": p["compliance_score"],
+                        "Computed": p["computed_risk_level"],
+                        "Human": p["human_risk_level"],
+                        "Drift": DRIFT_LABELS.get(p["rating_drift"], p["rating_drift"]),
+                        "Latest AI": p["latest_ai_risk_level"] or "-",
+                    }
+                )
+            st.dataframe(pd.DataFrame(rank_rows), hide_index=True)
+
+            st.subheader("Factor breakdown by system")
+            profile_by_id = {p["asset_id"]: p for p in profiles}
+            selected_risk_asset_id = st.selectbox(
+                "Inspect risk factors for",
+                list(profile_by_id),
+                format_func=lambda i: (
+                    f"{profile_by_id[i]['asset_name']} "
+                    f"({profile_by_id[i]['total_score']}/100 - "
+                    f"{profile_by_id[i]['computed_risk_level'].upper()})"
+                ),
+            )
+            sel = profile_by_id[selected_risk_asset_id]
+
+            f1, f2, f3, f4 = st.columns(4)
+            f1.metric("Total score", f"{sel['total_score']}/100")
+            f2.metric("Inherent", f"{sel['inherent_score']}/45")
+            f3.metric("Governance", f"{sel['governance_score']}/25")
+            f4.metric("Compliance", f"{sel['compliance_score']}/30")
+
+            if sel["rating_drift"] == "under_rated":
+                st.warning(
+                    f"Computed level ({sel['computed_risk_level'].upper()}) is higher than "
+                    f"the human rating ({sel['human_risk_level'].upper()}). Worth a review."
+                )
+            elif sel["rating_drift"] == "over_rated":
+                st.info(
+                    f"Computed level ({sel['computed_risk_level'].upper()}) is lower than "
+                    f"the human rating ({sel['human_risk_level'].upper()})."
+                )
+            else:
+                st.success(
+                    f"Computed level ({sel['computed_risk_level'].upper()}) matches the human rating."
+                )
+
+            factor_rows = [
+                {
+                    "Dimension": f["dimension"].capitalize(),
+                    "Factor": f["label"],
+                    "Points": f"{f['points']} / {f['max_points']}",
+                    "Detail": f["detail"],
+                }
+                for f in sel["factors"]
+            ]
+            st.dataframe(pd.DataFrame(factor_rows), hide_index=True)
+            st.caption(f"Engine: {sel['engine_version']}. {sel['notice']}")
+
+            if role == "analyst":
+                has_pending = any(
+                    a["asset_id"] == sel["asset_id"] and a["status"] == "pending_review"
+                    for a in risk_assessments
+                )
+                with st.expander("Submit a risk rating proposal"):
+                    if has_pending:
+                        st.info(
+                            "This system already has a pending risk assessment waiting for an approver."
+                        )
+                    else:
+                        default_idx = RISK_LEVELS.index(sel["computed_risk_level"])
+                        with st.form(f"propose_risk_{sel['asset_id']}"):
+                            proposed = st.selectbox(
+                                "Proposed risk level", RISK_LEVELS, index=default_idx
+                            )
+                            rationale = st.text_area(
+                                "Rationale (required, at least 10 characters)"
+                            )
+                            st.caption(
+                                f"Submitted under your login: {user['full_name']}. "
+                                "An approver must accept this before the system rating changes."
+                            )
+                            submit_prop = st.form_submit_button("Submit proposal")
+                        if submit_prop:
+                            ok, message, _ = api_send(
+                                "POST",
+                                f"/risk/assets/{sel['asset_id']}/assessments",
+                                {
+                                    "proposed_risk_level": proposed,
+                                    "rationale": rationale.strip(),
+                                },
+                            )
+                            if ok:
+                                st.session_state["flash"] = (
+                                    f"Risk proposal submitted for {sel['asset_name']}: "
+                                    f"{sel['human_risk_level']} -> {proposed}."
+                                )
+                            else:
+                                st.session_state["flash_error"] = f"{sel['asset_name']}: {message}"
+                            st.rerun()
+
+        st.subheader("Pending risk rating proposals")
+        pending_risk = [a for a in risk_assessments if a["status"] == "pending_review"]
+        if not pending_risk:
+            st.success("No pending risk rating proposals.")
+        else:
+            if not can_approve:
+                st.info(
+                    f"Only approvers can accept or reject risk rating proposals. "
+                    f"You are signed in as {role}, so this queue is read-only."
+                )
+            for item in pending_risk:
+                sys_name = asset_name_map.get(item["asset_id"], f"Asset #{item['asset_id']}")
+                exp_title = (
+                    f"{sys_name}  |  {item['previous_risk_level'].upper()} -> "
+                    f"{item['proposed_risk_level'].upper()}  |  Score {item['total_score']}/100"
+                )
+                with st.expander(exp_title):
+                    st.markdown(
+                        f"**Score snapshot:** {item['total_score']}/100 "
+                        f"(Inherent {item['inherent_score']}/45, "
+                        f"Governance {item['governance_score']}/25, "
+                        f"Compliance {item['compliance_score']}/30)  \n"
+                        f"**Computed level:** {item['computed_risk_level'].upper()}  \n"
+                        f"**Proposed by:** {plain(item['assessed_by'])} on "
+                        f"{short_time(item['assessed_at'])}  \n"
+                        f"**Rationale:** {plain(item['rationale'])}"
+                    )
+                    if can_approve:
+                        st.caption(
+                            "Accepting a rating change on an already-approved system resets "
+                            "its approval status to pending review."
+                        )
+                        with st.form(f"decide_risk_{item['id']}"):
+                            choice = st.selectbox("Decision", list(RISK_DECISIONS))
+                            notes = st.text_area(
+                                "Reason for your decision (required, at least 10 characters)"
+                            )
+                            st.caption(
+                                f"This decision will be recorded under your login: {user['full_name']}."
+                            )
+                            decided_btn = st.form_submit_button("Record decision")
+                        if decided_btn:
+                            ok, message, _ = api_send(
+                                "POST",
+                                f"/risk/assessments/{item['id']}/decision",
+                                {
+                                    "decision": RISK_DECISIONS[choice],
+                                    "notes": notes.strip(),
+                                },
+                            )
+                            if ok:
+                                st.session_state["flash"] = (
+                                    f"Risk assessment for {sys_name}: {choice}."
+                                )
+                            else:
+                                st.session_state["flash_error"] = f"{sys_name}: {message}"
+                            st.rerun()
+
+        completed_risk = [a for a in risk_assessments if a["status"] != "pending_review"]
+        if completed_risk:
+            st.subheader("Completed risk assessments")
+            hist_rows = []
+            for item in completed_risk:
+                sys_name = asset_name_map.get(item["asset_id"], f"Asset #{item['asset_id']}")
+                hist_rows.append(
+                    {
+                        "Assessed on": short_time(item["assessed_at"]),
+                        "System": sys_name,
+                        "Score": f"{item['total_score']}/100",
+                        "Change": f"{item['previous_risk_level']} -> {item['proposed_risk_level']}",
+                        "Status": item["status"],
+                        "Assessed by": item["assessed_by"],
+                        "Decided by": item["decided_by"] or "-",
+                        "Notes": item["decision_notes"] or "-",
+                    }
+                )
+            st.dataframe(pd.DataFrame(hist_rows), hide_index=True)
