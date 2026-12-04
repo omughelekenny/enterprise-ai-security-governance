@@ -140,7 +140,7 @@ if summary is None or assets is None:
     st.error("Cannot reach the Aegis API. Start it in another terminal, then refresh this page.")
     st.stop()
 
-tab_names = ["Overview", "Approval queue", "AI advisor", "Governance"]
+tab_names = ["Overview", "Approval queue", "AI advisor", "Governance", "Compliance"]
 if role == "admin":
     tab_names.append("Audit log")
 tabs = st.tabs(tab_names)
@@ -331,7 +331,7 @@ with tab_advisor:
 # Audit log tab (admins only). Read only: the API has no edit or delete.
 # ---------------------------------------------------------------------------
 if role == "admin":
-    with tabs[4]:
+    with tabs[5]:
         st.subheader("Audit log")
         st.caption(
             "Append-only record of who did what. Nothing here can be edited or deleted."
@@ -342,6 +342,7 @@ if role == "admin":
             "approval_refused", "access_denied", "policy_created",
             "policy_updated", "policy_activated", "policy_retired",
             "responsibility_assigned", "responsibility_removed",
+            "assessment_recorded", "assessment_signed_off",
         ]
         choice = st.selectbox("Show", actions)
         params = {"limit": 200}
@@ -584,4 +585,266 @@ with tabs[3]:
                         st.session_state["flash"] = f"Assigned {label(rtype)}: {person.strip()}."
                     else:
                         st.session_state["flash_error"] = message
+                    st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# Compliance tab: self-assessment coverage (not a certification)
+# ---------------------------------------------------------------------------
+def coverage_row(item, name_label, name):
+    return {
+        name_label: name,
+        "Requirements": item["total"],
+        "Met": item["met"],
+        "Partially met": item["partially_met"],
+        "Not met": item["not_met"],
+        "Not applicable": item["not_applicable"],
+        "Not assessed": item["not_assessed"],
+        "% met": f"{item['percent_met']}%",
+    }
+
+
+with tabs[4]:
+    st.subheader("Compliance mapping")
+    st.caption(
+        "A self-assessment against NIST AI RMF, ISO/IEC 42001, the OWASP Top 10 for LLM "
+        "Applications and MITRE ATLAS. It is not a certification or an audit. Only an "
+        "approver can mark a requirement met or not applicable."
+    )
+
+    coverage = api_get("/compliance/coverage")
+    if coverage is None:
+        st.error("Cannot load compliance data. Is the API running with the latest code?")
+    elif not coverage:
+        st.info("No frameworks loaded yet. Run the compliance seed scripts.")
+    else:
+        st.markdown("**Coverage by framework**")
+        st.dataframe(
+            pd.DataFrame(
+                [coverage_row(f, "Framework", f"{f['name']} ({f['version']})") for f in coverage]
+            ),
+            hide_index=True,
+        )
+        st.caption(
+            "A requirement that applies to each AI system counts once per system, so the "
+            "totals grow when you register more systems. '% met' leaves out items marked "
+            "not applicable. 'Not assessed' means nobody has recorded a status yet, not "
+            "that it is failing."
+        )
+
+        st.markdown("**Coverage by AI system**")
+        for f in coverage:
+            with st.expander(f"{f['name']}: by AI system"):
+                if not f["systems"]:
+                    st.info("No AI systems registered yet.")
+                else:
+                    st.dataframe(
+                        pd.DataFrame(
+                            [coverage_row(s, "AI system", s["asset_name"]) for s in f["systems"]]
+                        ),
+                        hide_index=True,
+                    )
+
+
+# ---------------------------------------------------------------------------
+# Compliance tab, part 2: the requirement matrix (read only)
+# ---------------------------------------------------------------------------
+STATUS_LABELS = {
+    "met": "Met",
+    "partially_met": "Partially met",
+    "not_met": "Not met",
+    "not_applicable": "Not applicable",
+}
+
+
+def status_text(assessment):
+    return STATUS_LABELS[assessment["status"]] if assessment else "Not assessed"
+
+
+with tabs[4]:
+    st.subheader("Requirement matrix")
+    framework_list = api_get("/compliance/frameworks")
+    if framework_list is None:
+        st.error("Cannot load the frameworks. Is the API running with the latest code?")
+    elif not framework_list:
+        st.info("No frameworks loaded yet. Run the compliance seed scripts.")
+    else:
+        framework_names = {f["code"]: f"{f['name']} ({f['version']})" for f in framework_list}
+        code = st.selectbox(
+            "Framework", list(framework_names),
+            format_func=lambda c: framework_names[c], key="matrix_framework",
+        )
+        requirements = api_get(f"/compliance/frameworks/{code}/requirements")
+        recorded = api_get("/compliance/assessments", {"framework": code})
+        policy_rows = api_get("/policies") or []
+        policy_titles = {p["id"]: p["title"] for p in policy_rows}
+
+        if requirements is None or recorded is None:
+            st.error("Cannot load this framework's requirements.")
+        elif not requirements:
+            st.info("This framework has no requirements loaded.")
+        else:
+            found = {(a["requirement_id"], a["asset_id"]): a for a in recorded}
+
+            grid = []
+            for r in requirements:
+                per_system = r["scope"] == "system"
+                row = {
+                    "Ref": r["ref"],
+                    "Requirement": r["title"],
+                    "Applies to": "Each AI system" if per_system else "Whole bank",
+                    "Whole bank": "-" if per_system else status_text(found.get((r["id"], None))),
+                }
+                for a in assets:
+                    row[a["name"]] = status_text(found.get((r["id"], a["id"]))) if per_system else "-"
+                grid.append(row)
+            st.dataframe(pd.DataFrame(grid), hide_index=True)
+            st.caption(
+                "A dash means that cell does not apply. 'Not assessed' means nobody has "
+                "recorded a status yet."
+            )
+
+            st.markdown("**Look at one requirement**")
+            choices = {r["id"]: f"{r['ref']}: {r['title']}" for r in requirements}
+            picked = st.selectbox(
+                "Requirement", list(choices),
+                format_func=lambda i: choices[i], key="matrix_requirement",
+            )
+            req = next(r for r in requirements if r["id"] == picked)
+            st.markdown(plain(req["description"]))
+
+            if req["scope"] == "organisation":
+                targets = [(None, "Whole bank")]
+            else:
+                targets = [(a["id"], a["name"]) for a in assets]
+            if not targets:
+                st.info("No AI systems registered yet.")
+            for asset_id, target_name in targets:
+                item = found.get((req["id"], asset_id))
+                with st.expander(f"{plain(target_name)}: {status_text(item)}"):
+                    if item is None:
+                        st.write("Nobody has recorded a status yet.")
+                        continue
+                    st.markdown(f"**Evidence:** {plain(item['evidence'])}")
+                    if item["policy_id"] is not None:
+                        title = policy_titles.get(item["policy_id"], f"policy #{item['policy_id']}")
+                        st.markdown(f"**Backed by policy:** {plain(title)}")
+                    st.markdown(
+                        f"**Recorded by:** {plain(item['assessed_by'])} on "
+                        f"{short_time(item['updated_at'])}"
+                    )
+                    if item["decided_by"]:
+                        st.markdown(
+                            f"**Signed off by:** {plain(item['decided_by'])} on "
+                            f"{short_time(item['decided_at'])}"
+                        )
+                    else:
+                        st.caption("Not signed off by an approver.")
+
+
+# ---------------------------------------------------------------------------
+# Compliance tab, part 3: role-aware assess and sign-off form
+# ---------------------------------------------------------------------------
+with tabs[4]:
+    st.subheader("Record an assessment")
+    picked_code = st.session_state.get("matrix_framework")
+    picked_req = st.session_state.get("matrix_requirement")
+
+    if role not in ("analyst", "approver"):
+        st.info(
+            f"Only analysts and approvers can record assessments. You are signed in as "
+            f"{role}, so this tab is read-only for you."
+        )
+    elif picked_code is None or picked_req is None:
+        st.info("Pick a requirement in the matrix above first.")
+    else:
+        req_list = api_get(f"/compliance/frameworks/{picked_code}/requirements") or []
+        req = next((r for r in req_list if r["id"] == picked_req), None)
+        if req is None:
+            st.info("Pick a requirement in the matrix above first.")
+        else:
+            st.markdown(f"**{plain(req['ref'])}: {plain(req['title'])}**")
+            st.markdown(plain(req["description"]))
+
+            target_id = None
+            target_name = "Whole bank"
+            ready = True
+            if req["scope"] == "system":
+                if not assets:
+                    st.info("Register an AI system first.")
+                    ready = False
+                else:
+                    system_names = {a["id"]: a["name"] for a in assets}
+                    target_id = st.selectbox(
+                        "AI system", list(system_names),
+                        format_func=lambda i: system_names[i], key="assess_asset",
+                    )
+                    target_name = system_names[target_id]
+            else:
+                st.caption("This requirement is assessed once for the whole bank.")
+
+            if ready:
+                found_rows = api_get(
+                    "/compliance/assessments", {"requirement_id": req["id"]}
+                ) or []
+                current = next((a for a in found_rows if a["asset_id"] == target_id), None)
+                if current is not None and current["decided_by"]:
+                    if role == "analyst":
+                        st.warning(
+                            f"This is signed off by {plain(current['decided_by'])}. Saving a "
+                            "change here clears the sign-off, and an approver has to sign off again."
+                        )
+                    else:
+                        st.caption(
+                            f"Currently {status_text(current)} and signed off by "
+                            f"{plain(current['decided_by'])}."
+                        )
+                elif current is not None:
+                    st.caption(f"Currently {status_text(current)}, not signed off.")
+
+                if role == "analyst":
+                    allowed = ["not_met", "partially_met"]
+                    st.caption("Only an approver can mark a requirement Met or Not applicable.")
+                else:
+                    allowed = ["met", "partially_met", "not_met", "not_applicable"]
+
+                policy_rows = api_get("/policies") or []
+                policy_options = {None: "No policy"}
+                for p in policy_rows:
+                    policy_options[p["id"]] = f"{p['title']} ({p['status']})"
+
+                with st.form(f"assess_{req['id']}_{target_id}"):
+                    new_status = st.selectbox(
+                        "Status", allowed, format_func=lambda s: STATUS_LABELS[s]
+                    )
+                    evidence_text = st.text_area(
+                        "Evidence (required, at least 10 characters)"
+                    )
+                    chosen_policy = st.selectbox(
+                        "Policy that backs this up (optional)",
+                        list(policy_options), format_func=lambda i: policy_options[i],
+                    )
+                    st.caption(
+                        "Only an active policy can be evidence for Met. "
+                        f"This will be recorded under your login: {user['full_name']}."
+                    )
+                    saved = st.form_submit_button("Save assessment")
+
+                if saved:
+                    payload = {
+                        "requirement_id": req["id"],
+                        "status": new_status,
+                        "evidence": evidence_text.strip(),
+                    }
+                    if target_id is not None:
+                        payload["asset_id"] = target_id
+                    if chosen_policy is not None:
+                        payload["policy_id"] = chosen_policy
+                    ok, message, _ = api_send("PUT", "/compliance/assessments", payload)
+                    if ok:
+                        st.session_state["flash"] = (
+                            f"{req['ref']} on {target_name}: {STATUS_LABELS[new_status]}."
+                        )
+                    else:
+                        st.session_state["flash_error"] = f"{req['ref']}: {message}"
                     st.rerun()

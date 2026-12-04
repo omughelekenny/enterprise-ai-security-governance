@@ -68,19 +68,6 @@ the AI Asset Inventory module.
 
 ## Next: Milestone 08 - Executive dashboard (Streamlit)
 
-## Milestone 07: Ollama risk advisor (complete)
-
-- [x] Local Llama 3.2 risk observations and mitigations via Ollama
-- [x] Advice stored separately from human decisions; never changes risk level or approval
-- [x] Prompt-injection hardening, strict output validation, owner data excluded from prompts
-- [x] Independent assessment: human risk level withheld from the prompt (no anchoring)
-- [x] One retry on malformed output; rules-engine fallback if Ollama is down or output stays invalid
-- [x] Rejections logged by field and error type, never the model's text
-- [x] Prompt version recorded on every advisory (currently advisor-v4)
-- [x] 28 automated tests passing
-
-## Next: Milestone 08 - Executive dashboard (Streamlit)
-
 ## Milestone 08: Executive dashboard (in progress)
 
 - [x] Streamlit dashboard reads live data from the API
@@ -144,3 +131,26 @@ the AI Asset Inventory module.
 Known limits: seeded policies are loaded directly, so they have no audit rows; policy version history is not kept (only the audit log shows that a change happened); the dashboard has no automated tests; second approver for high-impact policies is future work.
 
 ## Next: Milestone 11 - Compliance mapping (NIST AI RMF, ISO/IEC 42001, OWASP LLM Top 10, MITRE ATLAS)
+
+## Milestone 11: Compliance mapping (complete)
+
+A self-assessment against recognised frameworks. It is not a certification or an audit.
+
+- [x] Four reference frameworks loaded: NIST AI RMF 1.0 (19 categories), ISO/IEC 42001 Annex A (9 control objectives), OWASP Top 10 for LLM Applications 2026 (10 risks), MITRE ATLAS release 2026.11 (11 techniques)
+- [x] ATLAS names and maturity ratings imported from MITRE's official data file; sub-techniques shown with their parent technique's name
+- [x] Requirement wording is our own short summary, never copied standard text
+- [x] Each requirement is assessed once for the whole bank, or once per AI system
+- [x] Statuses: met, partially met, not met, not applicable; no record means "not assessed"
+- [x] Only an approver can mark a requirement met or not applicable; an analyst attempt is refused and audited
+- [x] Evidence is required (10 characters minimum); only an ACTIVE policy can back a "met" claim, and a refusal is audited
+- [x] An analyst's edit of a signed-off assessment clears the sign-off
+- [x] Assessor and approver names come from the login, never from the request
+- [x] Coverage report by framework and by AI system (plain counting, no AI); "% met" leaves out not-applicable items
+- [x] Compliance tab in the dashboard: coverage overview, requirement matrix, role-aware assess and sign-off form
+- [x] New audit actions: assessment_recorded, assessment_signed_off
+- [x] 154 automated tests passing
+- [x] Housekeeping: removed duplicate enum classes and a duplicated Milestone 07 section
+
+Known limits: this is a self-assessment, not a certification; the wording of the requirements is ours and should be checked against the official documents; NIST is loaded at category level and ISO at Annex A objective level only; per-system requirements count once per AI system, so totals change as the inventory grows; the seed scripts load reference data directly, so they have no audit rows; only the current assessment is kept (the audit log shows that changes happened, not the old values); refreshing ATLAS needs internet access; the dashboard has no automated tests.
+
+## Next: Milestone 12 - AI Risk Intelligence

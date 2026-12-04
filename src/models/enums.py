@@ -81,30 +81,6 @@ class ResponsibilityType(str, enum.Enum):
     INFORMED = "informed"
 
 
-class PolicyCategory(str, enum.Enum):
-    ACCEPTABLE_USE = "acceptable_use"
-    HUMAN_OVERSIGHT = "human_oversight"
-    DATA_PROTECTION = "data_protection"
-    THIRD_PARTY_AI = "third_party_ai"
-    INCIDENT_RESPONSE = "incident_response"
-    OTHER = "other"
-
-
-class PolicyStatus(str, enum.Enum):
-    DRAFT = "draft"
-    ACTIVE = "active"
-    RETIRED = "retired"
-
-
-class ResponsibilityType(str, enum.Enum):
-    """RACI: who answers for it, who does it, who is asked, who is told."""
-
-    ACCOUNTABLE = "accountable"
-    RESPONSIBLE = "responsible"
-    CONSULTED = "consulted"
-    INFORMED = "informed"
-
-
 class RequirementScope(str, enum.Enum):
     """Is a requirement assessed once for the bank, or on each AI system?"""
 
