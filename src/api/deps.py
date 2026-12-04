@@ -66,3 +66,4 @@ READ_ROLES = (UserRole.VIEWER, UserRole.ANALYST, UserRole.APPROVER, UserRole.ADM
 EDIT_ROLES = (UserRole.ANALYST,)
 ADVISE_ROLES = (UserRole.ANALYST, UserRole.APPROVER)
 APPROVE_ROLES = (UserRole.APPROVER,)  # admin is deliberately NOT here
+ASSESS_ROLES = (UserRole.ANALYST, UserRole.APPROVER)  # who may record compliance assessments

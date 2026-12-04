@@ -53,6 +53,8 @@ class AuditAction(str, enum.Enum):
     POLICY_RETIRED = "policy_retired"
     RESPONSIBILITY_ASSIGNED = "responsibility_assigned"
     RESPONSIBILITY_REMOVED = "responsibility_removed"
+    ASSESSMENT_RECORDED = "assessment_recorded"
+    ASSESSMENT_SIGNED_OFF = "assessment_signed_off"
 
 
 class PolicyCategory(str, enum.Enum):
@@ -101,3 +103,19 @@ class ResponsibilityType(str, enum.Enum):
     RESPONSIBLE = "responsible"
     CONSULTED = "consulted"
     INFORMED = "informed"
+
+
+class RequirementScope(str, enum.Enum):
+    """Is a requirement assessed once for the bank, or on each AI system?"""
+
+    ORGANISATION = "organisation"
+    SYSTEM = "system"
+
+
+class AssessmentStatus(str, enum.Enum):
+    """No assessment row at all means 'not assessed'."""
+
+    NOT_MET = "not_met"
+    PARTIALLY_MET = "partially_met"
+    MET = "met"
+    NOT_APPLICABLE = "not_applicable"
