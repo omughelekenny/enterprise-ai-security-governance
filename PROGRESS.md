@@ -192,3 +192,19 @@ Hands-on security testing for AI systems mapped to the OWASP Top 10 for LLM Appl
 Known limits: assessments do not have a built-in re-open workflow (start a new assessment for a fresh round of testing); findings are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.
 
 ## Next: Milestone 14 - AI Red Teaming records
+
+## Milestone 14: AI Red Teaming records (complete)
+
+Planned adversarial testing for AI systems mapped to MITRE ATLAS techniques. An approver must authorize an exercise before any test cases can be logged.
+
+- [x] Red team exercises and test cases tables (red_team_exercises, red_team_cases)
+- [x] Test cases map to focused MITRE ATLAS techniques (AML.T0051 through AML.T0043) with attack summary, observed result, outcome, severity and recommended fix
+- [x] Only analysts can plan an exercise or record test cases; all logged-in roles can read exercises, test cases and the red team summary
+- [x] Only approvers can authorize a planned exercise or mark an authorized exercise completed (both with written notes); admins cannot approve
+- [x] Strict authorization gate: test cases are blocked until an approver authorizes the exercise, and completed exercises are locked against new cases
+- [x] Refused authorization or completion attempts are written to the audit log
+- [x] New audit actions: red_team_exercise_planned, red_team_exercise_authorized, red_team_exercise_completed, red_team_case_recorded
+- [x] Red teaming tab in the dashboard (src/dashboard/red_team_tab.py) with summary metrics, bypassed ATLAS breakdown and role-aware forms
+- [x] 206 automated tests passing
+
+Known limits: red team test cases are recorded manually after testing rather than run automatically against Ollama; completed exercises cannot be reopened (plan a new exercise for another round); bypassed cases are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.

@@ -3,7 +3,17 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 
 from src.ai_engine import ollama_client
-from src.api import advisories, assets, audit, auth, compliance, governance, risk, security
+from src.api import (
+    advisories,
+    assets,
+    audit,
+    auth,
+    compliance,
+    governance,
+    red_team,
+    risk,
+    security,
+)
 from src.api.deps import get_current_user
 from src.core.config import settings
 from src.database.database import Base, engine
@@ -34,6 +44,7 @@ app.include_router(governance.governance_router)
 app.include_router(compliance.router)
 app.include_router(risk.router)
 app.include_router(security.router)
+app.include_router(red_team.router)
 
 
 @app.get("/health", tags=["System"])

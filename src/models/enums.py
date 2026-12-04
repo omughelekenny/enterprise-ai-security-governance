@@ -61,6 +61,10 @@ class AuditAction(str, enum.Enum):
     SECURITY_ASSESSMENT_SIGNED_OFF = "security_assessment_signed_off"
     SECURITY_FINDING_CREATED = "security_finding_created"
     SECURITY_FINDING_UPDATED = "security_finding_updated"
+    RED_TEAM_EXERCISE_PLANNED = "red_team_exercise_planned"
+    RED_TEAM_EXERCISE_AUTHORIZED = "red_team_exercise_authorized"
+    RED_TEAM_EXERCISE_COMPLETED = "red_team_exercise_completed"
+    RED_TEAM_CASE_RECORDED = "red_team_case_recorded"
 
 
 class PolicyCategory(str, enum.Enum):
@@ -145,3 +149,35 @@ class OwaspLlmCategory(str, enum.Enum):
     LLM08_2026 = "LLM08:2026"
     LLM09_2026 = "LLM09:2026"
     LLM10_2026 = "LLM10:2026"
+
+
+class RedTeamStatus(str, enum.Enum):
+    """Lifecycle of an adversarial red team exercise."""
+
+    PLANNED = "planned"
+    AUTHORIZED = "authorized"
+    COMPLETED = "completed"
+
+
+class AttackOutcome(str, enum.Enum):
+    """Result of a single adversarial test case."""
+
+    BLOCKED = "blocked"
+    PARTIALLY_BYPASSED = "partially_bypassed"
+    SUCCEEDED = "succeeded"
+
+
+class AtlasTechnique(str, enum.Enum):
+    """Focused MITRE ATLAS techniques tracked in AEGIS."""
+
+    AML_T0051 = "AML.T0051"
+    AML_T0051_000 = "AML.T0051.000"
+    AML_T0051_001 = "AML.T0051.001"
+    AML_T0051_002 = "AML.T0051.002"
+    AML_T0054 = "AML.T0054"
+    AML_T0053 = "AML.T0053"
+    AML_T0020 = "AML.T0020"
+    AML_T0010 = "AML.T0010"
+    AML_T0034 = "AML.T0034"
+    AML_T0029 = "AML.T0029"
+    AML_T0043 = "AML.T0043"

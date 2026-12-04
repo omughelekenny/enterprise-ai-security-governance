@@ -8,6 +8,8 @@ from src.models.compliance import (
 from src.models.enums import (
     ApprovalStatus,
     AssessmentStatus,
+    AtlasTechnique,
+    AttackOutcome,
     AuditAction,
     DataSensitivity,
     FindingSeverity,
@@ -16,6 +18,7 @@ from src.models.enums import (
     OwaspLlmCategory,
     PolicyCategory,
     PolicyStatus,
+    RedTeamStatus,
     RequirementScope,
     ResponsibilityType,
     RiskAssessmentStatus,
@@ -24,6 +27,7 @@ from src.models.enums import (
     UserRole,
 )
 from src.models.governance import Policy, PolicyAsset, Responsibility
+from src.models.red_team import RedTeamCase, RedTeamExercise
 from src.models.risk_advisory import AIRiskAdvisory
 from src.models.risk_assessment import RiskAssessment
 from src.models.security_assessment import SecurityAssessment, SecurityFinding
@@ -34,6 +38,8 @@ __all__ = [
     "AIRiskAdvisory",
     "ApprovalStatus",
     "AssessmentStatus",
+    "AtlasTechnique",
+    "AttackOutcome",
     "AuditAction",
     "AuditLog",
     "AuditLogImmutable",
@@ -50,6 +56,9 @@ __all__ = [
     "PolicyAsset",
     "PolicyCategory",
     "PolicyStatus",
+    "RedTeamCase",
+    "RedTeamExercise",
+    "RedTeamStatus",
     "RequirementScope",
     "Responsibility",
     "ResponsibilityType",
