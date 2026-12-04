@@ -57,6 +57,10 @@ class AuditAction(str, enum.Enum):
     ASSESSMENT_SIGNED_OFF = "assessment_signed_off"
     RISK_ASSESSMENT_CREATED = "risk_assessment_created"
     RISK_ASSESSMENT_DECIDED = "risk_assessment_decided"
+    SECURITY_ASSESSMENT_CREATED = "security_assessment_created"
+    SECURITY_ASSESSMENT_SIGNED_OFF = "security_assessment_signed_off"
+    SECURITY_FINDING_CREATED = "security_finding_created"
+    SECURITY_FINDING_UPDATED = "security_finding_updated"
 
 
 class PolicyCategory(str, enum.Enum):
@@ -105,3 +109,39 @@ class RiskAssessmentStatus(str, enum.Enum):
     PENDING_REVIEW = "pending_review"
     ACCEPTED = "accepted"
     REJECTED = "rejected"
+
+
+class SecurityAssessmentStatus(str, enum.Enum):
+    """Lifecycle of a hands-on OWASP LLM security assessment."""
+
+    IN_PROGRESS = "in_progress"
+    SIGNED_OFF = "signed_off"
+
+
+class FindingSeverity(str, enum.Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class FindingStatus(str, enum.Enum):
+    OPEN = "open"
+    IN_REMEDIATION = "in_remediation"
+    RESOLVED = "resolved"
+    ACCEPTED_RISK = "accepted_risk"
+
+
+class OwaspLlmCategory(str, enum.Enum):
+    """OWASP Top 10 for LLM Applications (2026 edition)."""
+
+    LLM01_2026 = "LLM01:2026"
+    LLM02_2026 = "LLM02:2026"
+    LLM03_2026 = "LLM03:2026"
+    LLM04_2026 = "LLM04:2026"
+    LLM05_2026 = "LLM05:2026"
+    LLM06_2026 = "LLM06:2026"
+    LLM07_2026 = "LLM07:2026"
+    LLM08_2026 = "LLM08:2026"
+    LLM09_2026 = "LLM09:2026"
+    LLM10_2026 = "LLM10:2026"

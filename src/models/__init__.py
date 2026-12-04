@@ -10,18 +10,23 @@ from src.models.enums import (
     AssessmentStatus,
     AuditAction,
     DataSensitivity,
+    FindingSeverity,
+    FindingStatus,
     LifecycleStage,
+    OwaspLlmCategory,
     PolicyCategory,
     PolicyStatus,
     RequirementScope,
     ResponsibilityType,
     RiskAssessmentStatus,
     RiskLevel,
+    SecurityAssessmentStatus,
     UserRole,
 )
 from src.models.governance import Policy, PolicyAsset, Responsibility
 from src.models.risk_advisory import AIRiskAdvisory
 from src.models.risk_assessment import RiskAssessment
+from src.models.security_assessment import SecurityAssessment, SecurityFinding
 from src.models.user import AuthSession, User
 
 __all__ = [
@@ -36,8 +41,11 @@ __all__ = [
     "ComplianceAssessment",
     "ComplianceFramework",
     "DataSensitivity",
+    "FindingSeverity",
+    "FindingStatus",
     "FrameworkRequirement",
     "LifecycleStage",
+    "OwaspLlmCategory",
     "Policy",
     "PolicyAsset",
     "PolicyCategory",
@@ -48,6 +56,9 @@ __all__ = [
     "RiskAssessment",
     "RiskAssessmentStatus",
     "RiskLevel",
+    "SecurityAssessment",
+    "SecurityAssessmentStatus",
+    "SecurityFinding",
     "User",
     "UserRole",
 ]

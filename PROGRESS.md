@@ -173,3 +173,22 @@ Plain-rules risk scoring that pulls together what AEGIS already knows about each
 Known limits: scoring weights are fixed in code for now rather than configurable per bank policy; score history is only saved when an analyst submits a formal assessment (not on a daily schedule); the dashboard has no automated tests.
 
 ## Next: Milestone 13 - Security Assessment (OWASP LLM based)
+
+## Milestone 13: Security Assessment (OWASP LLM based) (complete)
+
+Hands-on security testing for AI systems mapped to the OWASP Top 10 for LLM Applications (2026 edition). Analysts log and track findings; only an approver can accept risk or sign off an assessment.
+
+- [x] Security assessments and findings tables (security_assessments, security_findings)
+- [x] Findings map directly to OWASP LLM 2026 categories (LLM01:2026 through LLM10:2026) with severity, test evidence and recommended fix
+- [x] Only analysts can start an assessment or add findings; all logged-in roles can read assessments, findings and the security summary
+- [x] Only approvers can mark a finding as accepted risk (with written notes) or sign off an assessment; admins cannot approve
+- [x] Sign-off is blocked and audited if any critical finding is still open or in remediation
+- [x] Signed-off assessments are locked so findings cannot be added or changed afterward
+- [x] Reopening an accepted-risk finding clears the old risk acceptance
+- [x] New audit actions: security_assessment_created, security_assessment_signed_off, security_finding_created, security_finding_updated
+- [x] Security tab in the dashboard (src/dashboard/security_tab.py) with summary metrics, OWASP breakdown and role-aware forms
+- [x] 191 automated tests passing
+
+Known limits: assessments do not have a built-in re-open workflow (start a new assessment for a fresh round of testing); findings are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.
+
+## Next: Milestone 14 - AI Red Teaming records
