@@ -6,6 +6,8 @@ from src.models.compliance import (
     FrameworkRequirement,
 )
 from src.models.enums import (
+    AlertCategory,
+    AlertStatus,
     ApprovalStatus,
     AssessmentStatus,
     AtlasTechnique,
@@ -27,6 +29,7 @@ from src.models.enums import (
     UserRole,
 )
 from src.models.governance import Policy, PolicyAsset, Responsibility
+from src.models.monitoring import SecurityAlert
 from src.models.red_team import RedTeamCase, RedTeamExercise
 from src.models.risk_advisory import AIRiskAdvisory
 from src.models.risk_assessment import RiskAssessment
@@ -36,6 +39,8 @@ from src.models.user import AuthSession, User
 __all__ = [
     "AIAsset",
     "AIRiskAdvisory",
+    "AlertCategory",
+    "AlertStatus",
     "ApprovalStatus",
     "AssessmentStatus",
     "AtlasTechnique",
@@ -65,6 +70,7 @@ __all__ = [
     "RiskAssessment",
     "RiskAssessmentStatus",
     "RiskLevel",
+    "SecurityAlert",
     "SecurityAssessment",
     "SecurityAssessmentStatus",
     "SecurityFinding",

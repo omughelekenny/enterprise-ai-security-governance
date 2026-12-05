@@ -65,6 +65,9 @@ class AuditAction(str, enum.Enum):
     RED_TEAM_EXERCISE_AUTHORIZED = "red_team_exercise_authorized"
     RED_TEAM_EXERCISE_COMPLETED = "red_team_exercise_completed"
     RED_TEAM_CASE_RECORDED = "red_team_case_recorded"
+    SECURITY_ALERT_CREATED = "security_alert_created"
+    SECURITY_ALERT_UPDATED = "security_alert_updated"
+    SECURITY_ALERT_CLOSED = "security_alert_closed"
 
 
 class PolicyCategory(str, enum.Enum):
@@ -181,3 +184,24 @@ class AtlasTechnique(str, enum.Enum):
     AML_T0034 = "AML.T0034"
     AML_T0029 = "AML.T0029"
     AML_T0043 = "AML.T0043"
+
+
+class AlertCategory(str, enum.Enum):
+    """Runtime AI security monitoring alert types."""
+
+    PROMPT_INJECTION = "prompt_injection"
+    DATA_LEAKAGE = "data_leakage"
+    POLICY_VIOLATION = "policy_violation"
+    MODEL_DRIFT = "model_drift"
+    COST_SPIKE = "cost_spike"
+    UNAUTHORIZED_ACCESS = "unauthorized_access"
+
+
+class AlertStatus(str, enum.Enum):
+    """Triage and closure lifecycle for a security monitoring alert."""
+
+    OPEN = "open"
+    INVESTIGATING = "investigating"
+    CONTAINED = "contained"
+    RESOLVED = "resolved"
+    FALSE_POSITIVE = "false_positive"

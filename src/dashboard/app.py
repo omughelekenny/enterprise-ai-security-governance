@@ -140,7 +140,7 @@ if summary is None or assets is None:
     st.error("Cannot reach the Aegis API. Start it in another terminal, then refresh this page.")
     st.stop()
 
-tab_names = ["Overview", "Approval queue", "AI advisor", "Governance", "Compliance", "Risk intelligence", "Security", "Red teaming"]
+tab_names = ["Overview", "Approval queue", "AI advisor", "Governance", "Compliance", "Risk intelligence", "Security", "Red teaming", "Monitoring"]
 if role == "admin":
     tab_names.append("Audit log")
 tabs = st.tabs(tab_names)
@@ -348,6 +348,7 @@ if role == "admin":
             "security_finding_created", "security_finding_updated",
             "red_team_exercise_planned", "red_team_exercise_authorized",
             "red_team_exercise_completed", "red_team_case_recorded",
+            "security_alert_created", "security_alert_updated", "security_alert_closed",
         ]
         choice = st.selectbox("Show", actions)
         params = {"limit": 200}
@@ -1095,5 +1096,13 @@ from red_team_tab import render_red_team_tab
 
 with tabs[7]:
     render_red_team_tab(
+        assets, user, role, can_approve, api_get, api_send, plain, short_time
+    )
+
+
+from monitoring_tab import render_monitoring_tab
+
+with tabs[8]:
+    render_monitoring_tab(
         assets, user, role, can_approve, api_get, api_send, plain, short_time
     )

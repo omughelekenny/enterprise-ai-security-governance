@@ -10,6 +10,7 @@ from src.api import (
     auth,
     compliance,
     governance,
+    monitoring,
     red_team,
     risk,
     security,
@@ -45,6 +46,7 @@ app.include_router(compliance.router)
 app.include_router(risk.router)
 app.include_router(security.router)
 app.include_router(red_team.router)
+app.include_router(monitoring.router)
 
 
 @app.get("/health", tags=["System"])

@@ -208,3 +208,21 @@ Planned adversarial testing for AI systems mapped to MITRE ATLAS techniques. An 
 - [x] 206 automated tests passing
 
 Known limits: red team test cases are recorded manually after testing rather than run automatically against Ollama; completed exercises cannot be reopened (plan a new exercise for another round); bypassed cases are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.
+
+## Milestone 15: AI Security Monitoring (complete)
+
+Runtime AI security alert tracking and triage across deployed AI systems. Analysts log and triage alerts; closing a critical alert requires an approver with written notes.
+
+- [x] Security alerts table (security_alerts) tracking category, severity, status, detection source, details, triage notes and closure record
+- [x] Six alert categories: prompt_injection, data_leakage, policy_violation, model_drift, cost_spike, unauthorized_access
+- [x] Only analysts can log new alerts; all logged-in roles can read alerts and the monitoring summary
+- [x] Analysts and approvers can triage alerts (open, investigating, contained, resolved, false_positive)
+- [x] Closing any alert requires written closing notes; closing a critical alert requires the approver role (analysts and admins are blocked and audited)
+- [x] Reopening a closed alert clears the old closure record
+- [x] New audit actions: security_alert_created, security_alert_updated, security_alert_closed
+- [x] Monitoring tab in the dashboard (src/dashboard/monitoring_tab.py) with summary metrics, active category breakdown and role-aware triage forms
+- [x] 218 automated tests passing
+
+Known limits: alerts are logged manually via the API or dashboard rather than ingested automatically from an external SIEM or WAF; open alerts are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.
+
+## Next: Milestone 16 - Unified risk scoring, demo seed data and README polish
