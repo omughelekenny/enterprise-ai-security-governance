@@ -7,7 +7,7 @@ from src.models import RiskAssessmentStatus, RiskLevel
 
 
 class RiskFactor(BaseModel):
-    dimension: Literal["inherent", "governance", "compliance"]
+    dimension: Literal["inherent", "governance", "compliance", "security"]
     code: str
     label: str
     points: int

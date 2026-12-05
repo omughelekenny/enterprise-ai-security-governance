@@ -6,21 +6,30 @@ from sqlalchemy.orm import Session
 from src.models import (
     AIAsset,
     AIRiskAdvisory,
+    AlertStatus,
     ApprovalStatus,
     AssessmentStatus,
+    AttackOutcome,
     ComplianceAssessment,
     DataSensitivity,
+    FindingSeverity,
+    FindingStatus,
     FrameworkRequirement,
     LifecycleStage,
     Policy,
     PolicyAsset,
     PolicyStatus,
+    RedTeamCase,
+    RedTeamExercise,
     RequirementScope,
     Responsibility,
     ResponsibilityType,
     RiskAssessment,
     RiskAssessmentStatus,
     RiskLevel,
+    SecurityAlert,
+    SecurityAssessment,
+    SecurityFinding,
 )
 from src.risk_engine.rules import LLM_MARKERS
 from src.schemas.risk import AssetRiskProfile, PortfolioRiskSummary, RiskFactor
@@ -55,6 +64,21 @@ APPROVAL_SCORES = {
     ApprovalStatus.PENDING_REVIEW: 5,
     ApprovalStatus.REJECTED: 5,
 }
+
+SEVERITY_POINTS = {
+    FindingSeverity.LOW: 1,
+    FindingSeverity.MEDIUM: 2,
+    FindingSeverity.HIGH: 4,
+    FindingSeverity.CRITICAL: 6,
+}
+
+ACTIVE_FINDING_STATUSES = (FindingStatus.OPEN, FindingStatus.IN_REMEDIATION)
+BYPASSED_OUTCOMES = (AttackOutcome.SUCCEEDED, AttackOutcome.PARTIALLY_BYPASSED)
+ACTIVE_ALERT_STATUSES = (
+    AlertStatus.OPEN,
+    AlertStatus.INVESTIGATING,
+    AlertStatus.CONTAINED,
+)
 
 
 def score_to_level(score: int) -> RiskLevel:
@@ -126,7 +150,6 @@ def _compliance_factors(
 
     overflow = (pts_not_met + pts_partial + pts_unassessed) - 30
     if overflow > 0:
-        # Rounding three fractions can exceed 30 by at most 1; trim the largest bucket.
         if pts_not_met >= pts_unassessed and pts_not_met >= pts_partial:
             pts_not_met -= overflow
         elif pts_unassessed >= pts_partial:
@@ -163,6 +186,65 @@ def _compliance_factors(
     return pts_not_met + pts_partial + pts_unassessed, factors
 
 
+def _security_factors(
+    asset_id: int,
+    findings_by_asset: dict[int, list[SecurityFinding]],
+    red_team_by_asset: dict[int, list[RedTeamCase]],
+    alerts_by_asset: dict[int, list[SecurityAlert]],
+) -> tuple[int, list[RiskFactor]]:
+    open_findings = findings_by_asset.get(asset_id, [])
+    finding_pts = min(10, sum(SEVERITY_POINTS[f.severity] for f in open_findings))
+
+    bypassed_cases = red_team_by_asset.get(asset_id, [])
+    rt_pts = min(
+        10,
+        sum(5 if c.outcome == AttackOutcome.SUCCEEDED else 3 for c in bypassed_cases),
+    )
+
+    active_alerts = alerts_by_asset.get(asset_id, [])
+    alert_pts = min(10, sum(SEVERITY_POINTS[a.severity] for a in active_alerts))
+
+    factors = [
+        RiskFactor(
+            dimension="security",
+            code="open_security_findings",
+            label="Open OWASP security findings",
+            points=finding_pts,
+            max_points=10,
+            detail=(
+                f"{len(open_findings)} open OWASP LLM finding(s) awaiting remediation."
+                if open_findings
+                else "No open OWASP LLM security findings."
+            ),
+        ),
+        RiskFactor(
+            dimension="security",
+            code="red_team_bypasses",
+            label="Bypassed red team cases",
+            points=rt_pts,
+            max_points=10,
+            detail=(
+                f"{len(bypassed_cases)} MITRE ATLAS red team test case(s) bypassed controls."
+                if bypassed_cases
+                else "No bypassed MITRE ATLAS red team cases."
+            ),
+        ),
+        RiskFactor(
+            dimension="security",
+            code="active_monitoring_alerts",
+            label="Active monitoring alerts",
+            points=alert_pts,
+            max_points=10,
+            detail=(
+                f"{len(active_alerts)} active runtime security monitoring alert(s)."
+                if active_alerts
+                else "No active runtime security monitoring alerts."
+            ),
+        ),
+    ]
+    return finding_pts + rt_pts + alert_pts, factors
+
+
 def _build_profile(
     asset: AIAsset,
     *,
@@ -172,6 +254,9 @@ def _build_profile(
     system_req_ids: set[int],
     assessments_by_asset: dict[int, list[ComplianceAssessment]],
     latest_ai_by_asset: dict[int, RiskLevel],
+    findings_by_asset: dict[int, list[SecurityFinding]],
+    red_team_by_asset: dict[int, list[RedTeamCase]],
+    alerts_by_asset: dict[int, list[SecurityAlert]],
 ) -> AssetRiskProfile:
     factors: list[RiskFactor] = []
 
@@ -284,7 +369,15 @@ def _build_profile(
     )
     factors.extend(comp_factors)
 
-    total_score = inherent_score + governance_score + compliance_score
+    # 4. Operational security posture (open findings, red team bypasses, active alerts)
+    security_score, sec_factors = _security_factors(
+        asset.id, findings_by_asset, red_team_by_asset, alerts_by_asset
+    )
+    factors.extend(sec_factors)
+
+    total_score = min(
+        100, inherent_score + governance_score + compliance_score + security_score
+    )
     computed_level = score_to_level(total_score)
 
     if RISK_RANK[computed_level] > RISK_RANK[asset.risk_level]:
@@ -367,6 +460,40 @@ def _load_context(db: Session, asset_id: int | None = None) -> dict:
     for adv in db.scalars(adv_stmt):
         latest_ai_by_asset.setdefault(adv.asset_id, adv.suggested_risk_level)
 
+    # Open OWASP security findings per asset
+    sf_stmt = (
+        select(SecurityAssessment.asset_id, SecurityFinding)
+        .join(SecurityAssessment, SecurityAssessment.id == SecurityFinding.assessment_id)
+        .where(SecurityFinding.status.in_(ACTIVE_FINDING_STATUSES))
+    )
+    if asset_id is not None:
+        sf_stmt = sf_stmt.where(SecurityAssessment.asset_id == asset_id)
+    findings_by_asset: dict[int, list[SecurityFinding]] = {}
+    for aid, finding in db.execute(sf_stmt):
+        findings_by_asset.setdefault(aid, []).append(finding)
+
+    # Bypassed MITRE ATLAS red team cases per asset
+    rt_stmt = (
+        select(RedTeamExercise.asset_id, RedTeamCase)
+        .join(RedTeamExercise, RedTeamExercise.id == RedTeamCase.exercise_id)
+        .where(RedTeamCase.outcome.in_(BYPASSED_OUTCOMES))
+    )
+    if asset_id is not None:
+        rt_stmt = rt_stmt.where(RedTeamExercise.asset_id == asset_id)
+    red_team_by_asset: dict[int, list[RedTeamCase]] = {}
+    for aid, case in db.execute(rt_stmt):
+        red_team_by_asset.setdefault(aid, []).append(case)
+
+    # Active runtime monitoring alerts per asset
+    al_stmt = select(SecurityAlert).where(
+        SecurityAlert.status.in_(ACTIVE_ALERT_STATUSES)
+    )
+    if asset_id is not None:
+        al_stmt = al_stmt.where(SecurityAlert.asset_id == asset_id)
+    alerts_by_asset: dict[int, list[SecurityAlert]] = {}
+    for alert in db.scalars(al_stmt):
+        alerts_by_asset.setdefault(alert.asset_id, []).append(alert)
+
     return dict(
         accountable_asset_ids=accountable_asset_ids,
         covered_by_all_policy=covered_by_all_policy,
@@ -374,6 +501,9 @@ def _load_context(db: Session, asset_id: int | None = None) -> dict:
         system_req_ids=system_req_ids,
         assessments_by_asset=assessments_by_asset,
         latest_ai_by_asset=latest_ai_by_asset,
+        findings_by_asset=findings_by_asset,
+        red_team_by_asset=red_team_by_asset,
+        alerts_by_asset=alerts_by_asset,
     )
 
 

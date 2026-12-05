@@ -226,3 +226,14 @@ Runtime AI security alert tracking and triage across deployed AI systems. Analys
 Known limits: alerts are logged manually via the API or dashboard rather than ingested automatically from an external SIEM or WAF; open alerts are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.
 
 ## Next: Milestone 16 - Unified risk scoring, demo seed data and README polish
+
+## Milestone 16: Unified Risk Scoring, Demo Seed Data & README Polish (complete)
+
+Connected live security operations directly into the risk scoring engine, added idempotent demo data for Milestones 13–15, and updated project documentation for reviewers.
+
+- [x] Unified risk scoring in src/risk_engine/scoring.py now pulls open OWASP findings (up to +10), bypassed MITRE ATLAS red team cases (up to +10), and active monitoring alerts (up to +10) into the 0–100 risk score
+- [x] Added "security" dimension to RiskFactor in src/schemas/risk.py
+- [x] Added tests/test_unified_risk.py verifying operational security signals raise the score and drop back off when resolved/closed
+- [x] Added idempotent demo seed script src/database/seed_security_ops.py for Security, Red Teaming, and Monitoring tabs
+- [x] Updated README.md with completed capabilities, quickstart commands, and test count
+- [x] 219 automated tests passing
