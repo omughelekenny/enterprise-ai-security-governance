@@ -68,3 +68,14 @@ def as_role(client, session_factory):
         return cache[role]
 
     return headers_for
+
+
+@pytest.fixture(autouse=True)
+def _splunk_off(monkeypatch):
+    """.env may hold a real Splunk token. Tests must never send anything."""
+    from pydantic import SecretStr
+
+    from src.core.config import settings
+
+    monkeypatch.setattr(settings, "splunk_hec_url", "")
+    monkeypatch.setattr(settings, "splunk_hec_token", SecretStr(""))

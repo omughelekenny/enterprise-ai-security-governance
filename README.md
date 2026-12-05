@@ -72,6 +72,45 @@ Run the full test suite:
 
 Core platform complete (Milestones 01–16).
 
+## Splunk integration
+
+Aegis can forward its security-relevant events to Splunk through the HTTP Event Collector (HEC), so a SOC can search and alert on them next to its other logs. Forwarding is off by default and switches on only when both a URL and a token are set.
+
+**What is sent**
+
+- Every audit-log entry (logins, failed logins, access denied, approvals, refused decisions, policy and assessment sign-offs) as sourcetype aegis:audit.
+- Security alerts from the Monitoring module, when they are created or changed, under their own sourcetype.
+- Only a fixed list of fields leaves Aegis, and long text is clipped to 500 characters. Passwords, tokens and sessions are never part of an event.
+
+**How it behaves**
+
+- Events are sent only after the database commit succeeds. A rolled-back change sends nothing.
+- Sending happens in a background thread with a short timeout. If Splunk is down or slow, Aegis carries on normally; the failure is counted and logged by error type only.
+- The test suite cannot reach Splunk, even if a real token is present in .env.
+
+**Settings** (in .env, which git ignores; see .env.example)
+
+| Variable | Meaning |
+| --- | --- |
+| AEGIS_SPLUNK_HEC_URL | The HEC endpoint, ending in /services/collector/event |
+| AEGIS_SPLUNK_HEC_TOKEN | The HEC token (never commit it) |
+| AEGIS_SPLUNK_INDEX | Target index, default aegis |
+| AEGIS_SPLUNK_VERIFY_TLS | true to verify the certificate, false for a lab with a self-signed one |
+
+**Example searches**
+
+    index=aegis sourcetype="aegis:audit" action="login_failed" | stats count by actor_username | sort -count
+    index=aegis sourcetype="aegis:audit" action="login_failed" | bin _time span=10m | stats count by _time, actor_username | where count>=5
+    index=aegis sourcetype="aegis:audit" action="approval_refused" | table _time actor_username detail
+    index=aegis sourcetype="aegis:audit" action="access_denied" | stats count by actor_username, detail
+
+**Known limits**
+
+- The send queue is held in memory and holds 1000 events. If Aegis stops abruptly, events not yet sent are lost; when the queue is full, new events are dropped and counted.
+- A failed send is not retried.
+- In the lab, TLS verification is switched off because Splunk uses a self-signed certificate. Turn it on in any real deployment.
+- Forwarding is one-way (Aegis to Splunk). Data loaded directly by the seed scripts is not forwarded.
+
 ## Disclaimer
 
 AEGIS is an independently developed prototype. It does not claim regulatory certification or compliance.

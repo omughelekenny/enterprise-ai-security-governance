@@ -61,3 +61,6 @@ def health():
 @app.get("/system/ai-status", tags=["System"])
 def ai_status(user: User = Depends(get_current_user)):
     return ollama_client.check_status()
+
+from src.core.splunk import register_hooks
+register_hooks()

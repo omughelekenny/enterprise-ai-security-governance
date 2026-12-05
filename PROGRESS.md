@@ -237,3 +237,18 @@ Connected live security operations directly into the risk scoring engine, added 
 - [x] Added idempotent demo seed script src/database/seed_security_ops.py for Security, Red Teaming, and Monitoring tabs
 - [x] Updated README.md with completed capabilities, quickstart commands, and test count
 - [x] 219 automated tests passing
+
+## Milestone 17: Splunk forwarding (complete)
+
+- [x] HEC forwarder in src/core/splunk.py: background queue, batching, short timeout
+- [x] Audit-log entries and security alerts forwarded to Splunk only after the commit succeeds; rolled-back changes are never sent
+- [x] A Splunk problem can never break a request: the sender and both database hooks swallow errors and log the error type only
+- [x] Fixed list of fields, text clipped to 500 characters; no passwords, tokens or session data
+- [x] Off by default; needs a URL and a token; the token is a SecretStr in the git-ignored .env, and .env.example documents the settings
+- [x] Tests can never reach Splunk, even with a real token in .env
+- [x] Checked live: a failed login in Aegis appeared in Splunk under index=aegis, sourcetype=aegis:audit
+- [x] 240 automated tests passing
+
+Known limits: in-memory queue (events not yet sent are lost if Aegis stops abruptly); no retry for failed sends; TLS verification is off in the lab (self-signed certificate); one-way only; seed data is not forwarded.
+
+## Next: Documentation (architecture diagram, demo script) and Executive Dashboard upgrade
