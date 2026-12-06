@@ -218,14 +218,13 @@ def test_creating_alert_forwards_audit_and_alert_events(client, as_role, splunk_
     assert '"title":"Prompt override burst"' in payload
 
 
-def test_rolled_back_transaction_never_forwards(splunk_on, monkeypatch):
-    from src.database.database import SessionLocal
+def test_rolled_back_transaction_never_forwards(splunk_on, monkeypatch, session_factory):
 
     calls = []
     patch_post(monkeypatch, calls)
     monkeypatch.setattr(splunk, "_ensure_worker", REAL_ENSURE_WORKER)
 
-    db = SessionLocal()
+    db = session_factory()
     try:
         db.add(make_row(row_id=None))
         db.flush()
