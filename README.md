@@ -1,5 +1,7 @@
 # AEGIS AI GOVERNANCE
 
+[![tests](https://github.com/omughelekenny/enterprise-ai-security-governance/actions/workflows/tests.yml/badge.svg)](https://github.com/omughelekenny/enterprise-ai-security-governance/actions/workflows/tests.yml)
+
 ### Enterprise AI Security, Risk & Governance Platform
 
 **Tagline:** Intelligence. Security. Accountability.
