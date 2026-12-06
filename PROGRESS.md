@@ -3,6 +3,8 @@
 Project: EASG-001
 Product: AEGIS AI Governance
 
+Status: milestones 01 to 17 are complete and 240 automated tests pass. Next, optionally: an Executive Dashboard upgrade.
+
 ## Milestone 01: Infrastructure
 
 - [x] Ubuntu Server verified
@@ -17,37 +19,28 @@ Product: AEGIS AI Governance
 - [x] Python virtual environment created
 - [x] Virtual environment activated
 
-## Milestone 03: Product Foundation
+## Milestone 03: Product Foundation (complete)
 
 - [x] Product identity established
-- [ ] Project architecture documented
-- [ ] Dependencies installed
-- [ ] Git repository initialized
+- [x] Project architecture documented
+- [x] Dependencies installed
+- [x] Git repository initialized
 
-## Milestone 04: AI Asset Inventory
+## Milestone 04: AI Asset Inventory (complete)
 
-- [ ] Database design
-- [ ] AI asset registration API
-- [ ] Asset classification
-- [ ] Asset listing and retrieval
-- [ ] Automated tests
+- [x] Database design
+- [x] AI asset registration API
+- [x] Asset classification
+- [x] Asset listing and retrieval
+- [x] Automated tests
 
-## Milestone 05: AI Risk Intelligence
+## Milestone 05: AI Risk Intelligence (complete)
 
-- [ ] Risk assessment engine
-- [ ] Risk scoring
-- [ ] Ollama integration
-- [ ] Risk recommendations
-- [ ] Human approval workflow
-
-## Current Development Stage
-
-Product foundation and architecture.
-
-## Next Action
-
-Prepare application dependencies and implement
-the AI Asset Inventory module.
+- [x] Risk assessment engine
+- [x] Risk scoring
+- [x] Ollama integration
+- [x] Risk recommendations
+- [x] Human approval workflow
 
 ## Milestone 06: AI Asset Inventory API (complete)
 
@@ -66,9 +59,7 @@ the AI Asset Inventory module.
 - [x] Prompt version recorded on every advisory (currently advisor-v4)
 - [x] 28 automated tests passing
 
-## Next: Milestone 08 - Executive dashboard (Streamlit)
-
-## Milestone 08: Executive dashboard (in progress)
+## Milestone 08: Executive dashboard (complete)
 
 - [x] Streamlit dashboard reads live data from the API
 - [x] Summary cards and inventory table
@@ -88,8 +79,6 @@ the AI Asset Inventory module.
 - [x] Only admins can create users
 - [x] 44 automated tests passing
 
-## Next: Milestone 09b - protect every endpoint by role, take the approver from the login, add an audit log
-
 ## Milestone 09b: Role enforcement and audit log (complete)
 
 - [x] Every endpoint except /health requires a login
@@ -101,8 +90,6 @@ the AI Asset Inventory module.
 - [x] Admin-only read endpoint GET /audit-log (no edit or delete endpoint)
 - [x] 75 automated tests passing
 
-## Next: Milestone 09c - dashboard login screen (the dashboard cannot reach the API until then)
-
 ## Milestone 09c: Dashboard login screen (complete)
 
 - [x] Sign-in screen; nothing is shown until the API accepts a login
@@ -112,8 +99,6 @@ the AI Asset Inventory module.
 - [x] Role-aware screens: only approvers see the decision form, only analysts and approvers can request AI advice
 - [x] Admin-only Audit log tab (read only, filter by action)
 - [x] Tested by hand as analyst, approver and admin; approval confirmed in the audit log
-
-## Next: Milestone 10 - AI Governance module (policies and responsibilities)
 
 ## Milestone 10: AI Governance module (complete)
 
@@ -129,8 +114,6 @@ the AI Asset Inventory module.
 - [x] 123 automated tests passing
 
 Known limits: seeded policies are loaded directly, so they have no audit rows; policy version history is not kept (only the audit log shows that a change happened); the dashboard has no automated tests; second approver for high-impact policies is future work.
-
-## Next: Milestone 11 - Compliance mapping (NIST AI RMF, ISO/IEC 42001, OWASP LLM Top 10, MITRE ATLAS)
 
 ## Milestone 11: Compliance mapping (complete)
 
@@ -153,8 +136,6 @@ A self-assessment against recognised frameworks. It is not a certification or an
 
 Known limits: this is a self-assessment, not a certification; the wording of the requirements is ours and should be checked against the official documents; NIST is loaded at category level and ISO at Annex A objective level only; per-system requirements count once per AI system, so totals change as the inventory grows; the seed scripts load reference data directly, so they have no audit rows; only the current assessment is kept (the audit log shows that changes happened, not the old values); refreshing ATLAS needs internet access; the dashboard has no automated tests.
 
-## Next: Milestone 12 - AI Risk Intelligence
-
 ## Milestone 12: AI Risk Intelligence (complete)
 
 Plain-rules risk scoring that pulls together what AEGIS already knows about each AI system. Scores advise only; a named approver decides every rating change.
@@ -172,8 +153,6 @@ Plain-rules risk scoring that pulls together what AEGIS already knows about each
 
 Known limits: scoring weights are fixed in code for now rather than configurable per bank policy; score history is only saved when an analyst submits a formal assessment (not on a daily schedule); the dashboard has no automated tests.
 
-## Next: Milestone 13 - Security Assessment (OWASP LLM based)
-
 ## Milestone 13: Security Assessment (OWASP LLM based) (complete)
 
 Hands-on security testing for AI systems mapped to the OWASP Top 10 for LLM Applications (2026 edition). Analysts log and track findings; only an approver can accept risk or sign off an assessment.
@@ -190,8 +169,6 @@ Hands-on security testing for AI systems mapped to the OWASP Top 10 for LLM Appl
 - [x] 191 automated tests passing
 
 Known limits: assessments do not have a built-in re-open workflow (start a new assessment for a fresh round of testing); findings are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.
-
-## Next: Milestone 14 - AI Red Teaming records
 
 ## Milestone 14: AI Red Teaming records (complete)
 
@@ -225,8 +202,6 @@ Runtime AI security alert tracking and triage across deployed AI systems. Analys
 
 Known limits: alerts are logged manually via the API or dashboard rather than ingested automatically from an external SIEM or WAF; open alerts are not automatically linked into the risk scoring engine yet; the dashboard has no automated tests.
 
-## Next: Milestone 16 - Unified risk scoring, demo seed data and README polish
-
 ## Milestone 16: Unified Risk Scoring, Demo Seed Data & README Polish (complete)
 
 Connected live security operations directly into the risk scoring engine, added idempotent demo data for Milestones 13–15, and updated project documentation for reviewers.
@@ -251,4 +226,4 @@ Connected live security operations directly into the risk scoring engine, added 
 
 Known limits: in-memory queue (events not yet sent are lost if Aegis stops abruptly); no retry for failed sends; TLS verification is off in the lab (self-signed certificate); one-way only; seed data is not forwarded.
 
-## Next: Documentation (architecture diagram, demo script) and Executive Dashboard upgrade
+## Next: Executive Dashboard upgrade (optional)
