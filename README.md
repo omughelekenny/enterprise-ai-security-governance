@@ -6,6 +6,39 @@
 
 AEGIS is an enterprise-focused AI governance and security platform designed to help organizations identify, assess, monitor, and manage risks associated with artificial intelligence systems.
 
+## At a glance
+
+Aegis is a prototype AI governance platform I built for a fictional bank, Meridian Trust Bank. It keeps a list of the bank's AI systems, rates their risk, shows who is accountable for each one, maps them to well-known frameworks, watches for security alerts, and records every decision. The rule behind all of it is simple: the AI advises, a named human decides.
+
+What it does:
+
+- Keeps an inventory of AI systems with human approval, plus a local AI risk advisor (Ollama, advice only)
+- Manages policies (draft, active, retired) and shows who is accountable, with a gaps report
+- Maps systems to NIST AI RMF, ISO/IEC 42001, the OWASP Top 10 for LLM Applications and MITRE ATLAS. This is a self-assessment, not a certification
+- Risk intelligence, security assessments based on OWASP LLM, and red teaming records
+- Security monitoring alerts, sent to Splunk together with the audit log
+- A Streamlit dashboard where each role sees different controls
+
+Roles:
+
+- Viewer can only read
+- Analyst registers and updates systems, drafts policies, and records compliance gaps and security alerts
+- Approver makes the decisions: approvals, policy activation, compliance sign-off, and closing critical alerts
+- Admin manages users and reads the audit log, but cannot approve anything
+
+Security basics:
+
+- Passwords are stored as salted scrypt hashes. Sessions expire, and an account locks after 5 wrong passwords
+- Every action goes into an append-only audit log, including refused and denied ones
+- The name on a decision comes from the login, never from a form
+- 240 automated tests
+
+Learn more:
+
+- Architecture: docs/architecture/architecture.md
+- Guided tour of the screens: docs/demo-walkthrough.md
+- Build log, milestone by milestone: PROGRESS.md
+
 ## Project Vision
 
 To provide organizations with a unified platform for AI asset management, risk assessment, security assurance, governance, and continuous monitoring—built around one core rule: **AI advises, a named human decides**.
@@ -70,46 +103,44 @@ Run the full test suite:
 
 ## Development Status
 
-Core platform complete (Milestones 01–16).
+Seventeen milestones are done and 240 automated tests pass. This is a prototype I built on my own. Next I would add retry for the Splunk queue, tests for the dashboard, and an executive summary view.
 
 ## Splunk integration
 
-Aegis can forward its security-relevant events to Splunk through the HTTP Event Collector (HEC), so a SOC can search and alert on them next to its other logs. Forwarding is off by default and switches on only when both a URL and a token are set.
+Aegis can send its security events to Splunk through the HTTP Event Collector (HEC), so a SOC can search and alert on them next to its other logs. This is off by default. It turns on only when both a URL and a token are set.
 
-**What is sent**
+What is sent:
 
-- Every audit-log entry (logins, failed logins, access denied, approvals, refused decisions, policy and assessment sign-offs) as sourcetype aegis:audit.
-- Security alerts from the Monitoring module, when they are created or changed, under their own sourcetype.
-- Only a fixed list of fields leaves Aegis, and long text is clipped to 500 characters. Passwords, tokens and sessions are never part of an event.
+- Every audit log entry (logins, failed logins, access denied, approvals, refused decisions, policy and assessment sign-offs), as sourcetype aegis:audit
+- Security alerts from the Monitoring module, when they are created or changed, under their own sourcetype
+- Only a fixed list of fields leaves Aegis, and long text is cut to 500 characters. Passwords, tokens and sessions are never part of an event
 
-**How it behaves**
+How it behaves:
 
-- Events are sent only after the database commit succeeds. A rolled-back change sends nothing.
-- Sending happens in a background thread with a short timeout. If Splunk is down or slow, Aegis carries on normally; the failure is counted and logged by error type only.
-- The test suite cannot reach Splunk, even if a real token is present in .env.
+- Events are sent only after the database commit succeeds. A rolled back change sends nothing
+- Sending happens in a background thread with a short timeout. If Splunk is down or slow, Aegis carries on and the failure is logged by error type only
+- The test suite cannot reach Splunk, even if a real token is in .env
 
-**Settings** (in .env, which git ignores; see .env.example)
+Settings go in .env, which git ignores. See .env.example for the names:
 
-| Variable | Meaning |
-| --- | --- |
-| AEGIS_SPLUNK_HEC_URL | The HEC endpoint, ending in /services/collector/event |
-| AEGIS_SPLUNK_HEC_TOKEN | The HEC token (never commit it) |
-| AEGIS_SPLUNK_INDEX | Target index, default aegis |
-| AEGIS_SPLUNK_VERIFY_TLS | true to verify the certificate, false for a lab with a self-signed one |
+- AEGIS_SPLUNK_HEC_URL is the HEC address, ending in /services/collector/event
+- AEGIS_SPLUNK_HEC_TOKEN is the HEC token. Never commit it
+- AEGIS_SPLUNK_INDEX is the index to write to, aegis by default
+- AEGIS_SPLUNK_VERIFY_TLS is true to check the certificate, or false for a lab with a self-signed one
 
-**Example searches**
+Example searches:
 
     index=aegis sourcetype="aegis:audit" action="login_failed" | stats count by actor_username | sort -count
     index=aegis sourcetype="aegis:audit" action="login_failed" | bin _time span=10m | stats count by _time, actor_username | where count>=5
     index=aegis sourcetype="aegis:audit" action="approval_refused" | table _time actor_username detail
     index=aegis sourcetype="aegis:audit" action="access_denied" | stats count by actor_username, detail
 
-**Known limits**
+Known limits:
 
-- The send queue is held in memory and holds 1000 events. If Aegis stops abruptly, events not yet sent are lost; when the queue is full, new events are dropped and counted.
-- A failed send is not retried.
-- In the lab, TLS verification is switched off because Splunk uses a self-signed certificate. Turn it on in any real deployment.
-- Forwarding is one-way (Aegis to Splunk). Data loaded directly by the seed scripts is not forwarded.
+- The send queue is held in memory and holds 1000 events. If Aegis stops suddenly, events not yet sent are lost. When the queue is full, new events are dropped and counted
+- A failed send is not retried
+- In my lab, TLS checking is off because Splunk uses a self-signed certificate. Turn it on in any real setup
+- It only goes one way, from Aegis to Splunk. Data loaded directly by the seed scripts is not sent
 
 ## Disclaimer
 
