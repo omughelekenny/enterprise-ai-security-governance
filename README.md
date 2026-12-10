@@ -41,6 +41,20 @@ Learn more:
 - Guided tour of the screens: docs/demo-walkthrough.md
 - Build log, milestone by milestone: PROGRESS.md
 
+## Screenshots
+
+AI advisor. The local model suggests a risk level next to the human rating. It only advises, and it never changes a rating.
+
+![AI advisor](docs/images/dashboard-ai-advisor.png)
+
+Compliance. Coverage by framework and a requirement matrix. GOVERN 1 shows Met after an approver signed it off.
+
+![Compliance](docs/images/dashboard-compliance.png)
+
+Splunk. A failed login in Aegis arriving in Splunk as sourcetype aegis:audit, a few seconds after the database commit.
+
+![Splunk](docs/images/splunk-login-failed.png)
+
 ## Project Vision
 
 To provide organizations with a unified platform for AI asset management, risk assessment, security assurance, governance, and continuous monitoring—built around one core rule: **AI advises, a named human decides**.
